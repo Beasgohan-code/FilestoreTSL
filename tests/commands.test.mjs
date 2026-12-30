@@ -8,7 +8,7 @@ import {
     parseMessageRef,
     parseChannelId,
 } from "../tgcloud/lib/helper/commandArgs.js";
-import { parseChannelIds, dbPool, routeIndex } from "../tgcloud/lib/helper/dbRouting.js";
+import { parseChannelIds, dbPool, routeIndex, candidateOrder } from "../tgcloud/lib/helper/dbRouting.js";
 import { topHolders, creditTotals } from "../tgcloud/lib/helper/credits.js";
 
 test("id lists keep valid unique ids and report the rest", () => {
@@ -87,4 +87,11 @@ test("totals add up balances, earnings and spending", () => {
         { id: 2, credits: 0, totalCredits: 3, usedCredits: 3 },
     ];
     assert.deepEqual(creditTotals(users), { holders: 1, balance: 4, earned: 13, spent: 9 });
+});
+
+test("fallback order starts at the routed channel and wraps", () => {
+    assert.deepEqual(candidateOrder(["a", "b", "c"], 1), ["b", "c", "a"]);
+    assert.deepEqual(candidateOrder(["a", "b"], 0), ["a", "b"]);
+    assert.deepEqual(candidateOrder(["a", "b"], -4), ["a", "b"]);
+    assert.deepEqual(candidateOrder([], 0), []);
 });

@@ -3,7 +3,7 @@ export const kvStore = new Map();
 export const cacheStore = new Map();
 export const calls = { sent: [], enqueued: [] };
 // Tests set the bot's status in its groups: "member" | "administrator"
-export const state = { botStatus: "member", failCopy: false };
+export const state = { botStatus: "member", failCopy: false, failChats: [] };
 
 const sortedKeys = (map, prefix = "") =>
     [...map.keys()].filter((k) => k.startsWith(prefix)).sort();
@@ -39,7 +39,7 @@ export const api = new Proxy({}, {
         if (method === "copyMessage") {
             return async (params) => {
                 calls.sent.push({ method, params });
-                if (state.failCopy) throw Object.assign(new Error("chat not found"), { description: "chat not found" });
+                if (state.failCopy || state.failChats.includes(params.chat_id)) throw Object.assign(new Error("chat not found"), { description: "chat not found" });
                 return { message_id: 900 + calls.sent.length };
             };
         }

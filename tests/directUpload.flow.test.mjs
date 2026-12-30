@@ -23,6 +23,7 @@ beforeEach(() => {
     sdk.kvStore.clear();
     sdk.calls.sent.length = 0;
     sdk.state.failCopy = false;
+    sdk.state.failChats = [];
     sdk.kvStore.set("config:dbChannel", MAIN);
 });
 
@@ -70,4 +71,27 @@ test("a failed copy is reported and doesn't crash", async () => {
     // the "Saving" message is edited into the error, not replaced
     const edit = sdk.calls.sent.filter((c) => c.method === "editMessageText").at(-1);
     assert.match(edit.params.text, /DB channel/);
+});
+
+test("a channel that rejects the copy falls back to the next one", async () => {
+    sdk.kvStore.set("config:multiChannel", true);
+    sdk.kvStore.set("config:extraDbChannels", String(EXTRA));
+    sdk.state.failChats = [EXTRA];
+    // first file routes to MAIN; second routes to EXTRA, which fails, so it lands in MAIN
+    assert.equal(await handleDirectUpload(fileMsg(10)), true);
+    assert.equal(await handleDirectUpload(fileMsg(11)), true);
+    assert.deepEqual(copies().map((c) => c.params.chat_id), [MAIN, EXTRA, MAIN]);
+    const links = [...sdk.kvStore.entries()].filter(([k]) => k.startsWith("file:"));
+    assert.ok(links.every(([, l]) => l.channel === MAIN || l.channel === EXTRA));
+    assert.equal(links.filter(([, l]) => l.channel === MAIN).length, 4);
+});
+
+test("when every channel fails the user is told once", async () => {
+    sdk.kvStore.set("config:multiChannel", true);
+    sdk.kvStore.set("config:extraDbChannels", String(EXTRA));
+    sdk.state.failCopy = true;
+    assert.equal(await handleDirectUpload(fileMsg(12)), true);
+    assert.equal(copies().length, 2);
+    const edits = sdk.calls.sent.filter((c) => c.method === "editMessageText");
+    assert.equal(edits.length, 1);
 });

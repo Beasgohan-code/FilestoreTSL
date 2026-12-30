@@ -5,7 +5,12 @@ import { changeFormat, getEmojiId } from "../helper/emoji.js";
 import { createPayload } from "../helper/links.js";
 import { logErrorOnly } from "../helper/errorLog.js";
 import { getBotUsername } from "../env.js";
-import { dbPool, parseChannelIds, routeIndex } from "../helper/dbRouting.js";
+import {
+    candidateOrder,
+    dbPool,
+    parseChannelIds,
+    routeIndex,
+} from "../helper/dbRouting.js";
 
 const WAIT_SECONDS = 120;
 const MAX_BATCH = 100; // same limit as the file sender
@@ -325,15 +330,39 @@ async function startFlow(message, mode) {
 // ------------------------------------------------------------ direct upload
 const MEDIA = ["document", "video", "audio"];
 
-// Round robin over the DB channels when Multi Channel is on.
-async function pickDbChannel(main) {
-    if (!(await getConfigValue("multiChannel"))) return main;
+// Channels to try, in order: the round-robin pick first, then the rest of the pool.
+async function dbCandidates(main) {
+    if (!(await getConfigValue("multiChannel"))) return [main];
     const pool = dbPool(
         main,
         parseChannelIds(await getConfigValue("extraDbChannels")),
     );
     const counter = await kv.incr("db:route", 1);
-    return pool[routeIndex(counter, pool.length)] ?? main;
+    return candidateOrder(pool, routeIndex(counter, pool.length));
+}
+
+// Copies into the first channel that accepts it. A flood limit stops the loop,
+// since another channel would hit the same limit.
+async function copyToDb(main, message) {
+    let lastError = null;
+    for (const channel of await dbCandidates(main)) {
+        try {
+            const copy = await api.copyMessage({
+                chat_id: channel,
+                from_chat_id: message.chat.id,
+                message_id: message.message_id,
+            });
+            return { channel, copy };
+        } catch (e) {
+            if (e.parameters?.retry_after) throw e;
+            lastError = e;
+            await logErrorOnly("directUpload", e, {
+                actor: message.from,
+                target: channel,
+            });
+        }
+    }
+    throw lastError ?? new Error("No DB channel");
 }
 
 // A file sent straight to the bot: copy it into a DB channel and reply with its links.
@@ -354,16 +383,11 @@ export async function handleDirectUpload(message) {
         fmt(`<b>{TG:search|🔍} ${trSmallCaps("Saving your file")}...</b>`),
     );
     try {
-        const channel = await pickDbChannel(main);
-        const copy = await api.copyMessage({
-            chat_id: channel,
-            from_chat_id: chatId,
-            message_id: message.message_id,
-        });
+        const { channel, copy } = await copyToDb(main, message);
         await remove(chatId, wait.message_id);
         await sendLinks(chatId, [copy.message_id], channel);
     } catch (e) {
-        await logErrorOnly("directUpload", e, { actor: message.from });
+        await logErrorOnly("directUpload", e, { actor: message.from, target: main });
         await edit(
             chatId,
             wait.message_id,

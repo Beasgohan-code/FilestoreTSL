@@ -21,6 +21,16 @@ export function dbPool(main, extras = []) {
     return pool;
 }
 
+/**
+ * The pool rotated to start at index: the routed channel first, then the rest in order.
+ * Used as the fallback order when a copy fails.
+ */
+export function candidateOrder(pool, index) {
+    if (!pool.length) return [];
+    const start = index < 0 ? 0 : index;
+    return pool.map((_, i) => pool[(start + i) % pool.length]);
+}
+
 /** counter is the value kv.incr returned (1 for the first file). Returns an index into the pool. */
 export function routeIndex(counter, size) {
     if (size <= 0) return -1;

@@ -154,3 +154,13 @@ Bot API research: the Bot API changelog up to 10.5 (Nov–Dec 2026).
   `tests/commands.test.mjs`. Direct upload has a flow test (`tests/directUpload.flow.test.mjs`).
 - Not tested end-to-end: the ban and staff command handlers. They need a database, and the fake SDK
   doesn't have one.
+
+## Round 9: DB channel failover and Bot API 10.5 check
+
+- **Failover.** A file copy tries the routed DB channel first, then the rest of the pool in order.
+  A flood limit (`retry_after`) stops the loop, since another channel would hit it too. The user is
+  told only if every channel fails. `candidateOrder` is tested in `tests/commands.test.mjs`, and the
+  flow is covered in `tests/directUpload.flow.test.mjs`.
+- **Bot API 10.5 (`getMe` returns `BotFullInfo`).** Every `getMe` call reads only `id`, `username` and
+  `first_name`, which `BotFullInfo` keeps. No code reads the fields that 10.5 removed from `User`, so
+  nothing needed changing.
