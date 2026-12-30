@@ -13,6 +13,7 @@ import {
 import { logErrorOnly } from "../helper/errorLog.js";
 import { getBotUsername, OWNER_ID } from "../env.js";
 import { accountSummary } from "../helper/accountAge.js";
+import { localTime } from "../helper/timezone.js";
 
 const PENDING_TTL = 1800; // seconds a payment session stays open
 const PAGE_SIZE = 8;
@@ -76,11 +77,7 @@ const pairs = (list) => {
     return rows;
 };
 
-const when = (date) => {
-    if (!date) return "N/A";
-    const local = new Date(date.getTime() + (5 * 60 + 45) * 60 * 1000);
-    return `${local.toISOString().slice(0, 16).replace("T", " ")} NPT`;
-};
+const when = (date) => (date ? localTime(date, { seconds: false }) : "N/A");
 const remaining = (date) => {
     const left = date ? Math.floor((date.getTime() - Date.now()) / 1000) : 0;
     return left > 0 ? formatDuration(left) : "Expired / None";

@@ -142,6 +142,17 @@ npx tgcloud migrate
 
 ---
 
+## 🧪 Tests
+
+```bash
+npm install
+npm test
+```
+
+Runs the pure helpers (quality detection, auto-batch rules) and an end-to-end
+check of the auto-batch flow. The bot's SDK is replaced by an in-memory fake, so
+no Telegram access is needed.
+
 ## 🧭 CLI Reference
 
 | Command                    | What it does                                     |

@@ -42,6 +42,18 @@ export const DEFAULTS = {
     shortenerTimeLimit: item("Shortener Time Limit", 0, AUTO_SET_MSG, "time"),
     multiShortener: item("Multi Shortener", 0, MS_SET_MSG),
 
+    autoBatch: item("Auto Batch", false),
+    autoBatchWindow: item(
+        "Auto Batch Window",
+        60,
+        "Send the number of seconds to wait for more files before a batch is built (10–600).",
+    ),
+    autoBatchMin: item(
+        "Auto Batch Min Files",
+        2,
+        "Send the minimum number of files in an auto batch (2–100).",
+    ),
+
     autoDelete: item("Auto Delete Mode", false),
     autoDeleteBtn: item("Get File Again Button", true),
 

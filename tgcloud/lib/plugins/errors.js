@@ -4,7 +4,8 @@ import { errorLogs } from "../../schema.js";
 import { Database } from "../database.js";
 import { button, markup } from "../keyboard.js";
 import { getEmojiId } from "../helper/emoji.js";
-import { esc, nepalTime } from "../helper/errorLog.js";
+import { esc } from "../helper/errorLog.js";
+import { localTime } from "../helper/timezone.js";
 import { OWNER_ID } from "../env.js";
 
 const PAGE_SIZE = 5;
@@ -18,7 +19,7 @@ const btn = (text, icon, style, data) =>
         icon_custom_emoji_id: getEmojiId(icon),
     });
 const closeBtn = () => btn("Close", "cross", "danger", "close");
-const when = (date) => (date ? nepalTime(date) : "unknown time");
+const when = (date) => (date ? localTime(date) : "unknown time");
 
 async function listView(page = 0, note = "") {
     const total = await db.$count(errorLogs);

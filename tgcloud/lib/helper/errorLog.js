@@ -1,6 +1,7 @@
 import { api, db } from "sdk";
 import { errorLogs } from "../../schema.js";
 import { ERROR_DB_CHANNEL_ID } from "../env.js";
+import { localTime } from "./timezone.js";
 import { getConfigValue } from "../config.js";
 
 export const esc = (val) =>
@@ -9,11 +10,6 @@ export const esc = (val) =>
         .replaceAll("<", "&lt;")
         .replaceAll(">", "&gt;");
 
-export function nepalTime(date = new Date()) {
-    const d = new Date(date.getTime() + (5 * 60 + 45) * 60 * 1000);
-    const [day, time] = d.toISOString().slice(0, 19).split("T");
-    return `${day.split("-").reverse().join("-")} ${time} NPT`;
-}
 
 // keeps API keys and bot tokens out of the database and the alerts
 const redact = (text) =>
@@ -91,7 +87,7 @@ export async function logErrorOnly(
 
         const lines = [
             "🚨 <b>Runtime Error Alert</b>",
-            `• <b>Time:</b> <code>${nepalTime()}</code>`,
+            `• <b>Time:</b> <code>${localTime()}</code>`,
             `• <b>Source:</b> <code>${esc(source)}</code>`,
             `• <b>Actor:</b> ${actorId ? `<a href="tg://user?id=${actorId}">${esc(actorName)}</a> (<code>${actorId}</code>)` : esc(actorName)}`,
             chatId && `• <b>Chat:</b> <code>${chatId}</code>`,

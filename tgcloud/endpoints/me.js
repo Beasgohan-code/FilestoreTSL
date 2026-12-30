@@ -3,6 +3,7 @@ import { caller } from "../lib/webAuth.js";
 import { Database } from "../lib/database.js";
 import { accountSummary } from "../lib/helper/accountAge.js";
 import { OWNER_ID } from "../lib/env.js";
+import { localTime } from "../lib/helper/timezone.js";
 
 export const esc = (val) =>
     String(val ?? "")
@@ -47,17 +48,7 @@ function longDuration(expiry) {
 function when(expiry) {
     const date = toDate(expiry);
     if (!date) return "N/A";
-    return (
-        new Intl.DateTimeFormat("en-GB", {
-            timeZone: "Asia/Kathmandu", // Nepali time, UTC+5:45
-            day: "2-digit",
-            month: "short",
-            year: "numeric",
-            hour: "2-digit",
-            minute: "2-digit",
-            hour12: true,
-        }).format(date) + " NPT"
-    );
+    return localTime(date, { seconds: false });
 }
 
 function safePhotoUrl(value) {

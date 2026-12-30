@@ -16,6 +16,22 @@ Bot API research: the Bot API changelog up to 10.5 (Nov–Dec 2026).
   - Live theme updates through `themeChanged`.
   - Search box in settings (filters by label or key).
 
+## Round 2
+
+- **Auto-batch from channel posts** (Awakener `auto_batch.py`), in JS:
+  - `handlers/channel_post.js` records quality-tagged files from the DB channel
+    (one kv record per post, so posts never race each other).
+  - `tasks/autobatch.js` groups consecutive posts with the same base name and
+    quality. A run becomes a batch link once it has enough files and the window
+    has passed. Smaller runs are dropped. Batch links go to the log channel.
+  - Settings in `/settings`: **Auto Batch** (on/off), **Auto Batch Window**
+    (10–600 s) and **Auto Batch Min Files** (2–100).
+  - Pure logic in `lib/helper/autobatch.js`, tested in `tests/autobatch.test.mjs`.
+    The full flow is tested in `tests/autobatch.flow.test.mjs` against an in-memory SDK fake.
+- **Timezone**: all dates now use India time (IST), set in one place
+  (`lib/helper/timezone.js`). This covers the bot's error log, premium
+  expiry, account pages and the Mini App. It replaces the old Nepal time.
+
 ## Bot API 10.x features worth adopting (next)
 
 | Feature (Bot API) | Use in this bot |
@@ -29,13 +45,11 @@ Bot API research: the Bot API changelog up to 10.5 (Nov–Dec 2026).
 
 ## Not done yet (need decisions or live testing)
 
-- **Auto-batch from channel posts** (Awakener `auto_batch.py`). Needs a
-  `channel_post` handler and a time window stored in `kv`. Also needs the batch
-  creation path in `link_generator.js` to be reused. Needs a test channel.
+- **Auto-batch against a live channel.** The logic is tested offline, but it
+  still needs one real run in a test channel to confirm the Bot API delivers
+  `channel_post` updates as expected.
 - **Token-verified shortener flow and bypass limits** (Awakener `security_panel.py`).
 - **Credit packages, referral reward and UPI/QR** (Awakener `credit_config`).
   The bot already has QR payments in premium; check that before porting.
-- **Timezone**: the Mini App and account pages show `Asia/Kathmandu`. Make it
-  a single configurable constant.
 - **Tests**: only the pure helpers are tested. Handlers need the SDK, so they
   can't run locally yet.
