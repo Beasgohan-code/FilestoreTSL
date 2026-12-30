@@ -280,6 +280,11 @@ export async function getConfigTxTBtn() {
                 style: "success",
                 icon_custom_emoji_id: getEmojiId("channel"),
             }),
+            button(trSmallCaps("Security"), {
+                callback_data: "sec_home",
+                style: "danger",
+                icon_custom_emoji_id: getEmojiId("settings"),
+            }),
         ],
     ];
 

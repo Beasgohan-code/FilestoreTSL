@@ -117,3 +117,14 @@ Bot API research: the Bot API changelog up to 10.5 (Nov–Dec 2026).
   The user gets a "Credits Added" message with the new balance.
 - Pure parsing in `lib/helper/creditPacks.js` (tested in `tests/creditPacks.test.mjs`).
 - `tests/modules.load.test.mjs` imports every bot module under the SDK fake, to catch load-time errors.
+
+## Round 7: security panel
+
+- New **Security** button in `/settings` (admins and the owner only). It opens a status page:
+  token expiry, invalid-attempt limit, block duration, users with attempts, users blocked now.
+- **Offenders**: ranked list, 8 per page, with per-user Unblock buttons.
+- **Reset counters**: asks for confirmation, then clears every attempt counter.
+- Counters are the same `tokfail:<id>` entries the shortener writes, so the panel
+  and the bypass protection always agree. Only the first 1000 counters are listed.
+- Logic in `lib/helper/security.js`, tested in `tests/security.test.mjs`.
+  The callbacks in `lib/plugins/security.js` load in `tests/modules.load.test.mjs`.

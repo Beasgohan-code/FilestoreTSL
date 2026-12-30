@@ -9,6 +9,7 @@ import { handleErrorCallback } from "../lib/plugins/errors.js";
 import { handleBroadcastCallback } from "../lib/plugins/broadcast.js";
 import { logErrorOnly } from "../lib/helper/errorLog.js";
 import { handleImageCallback } from "../lib/plugins/imgupload.js";
+import { handleSecurityCallback } from "../lib/plugins/security.js";
 
 const ROUTES = [
     [/^p[laidyrvt]:/, handlePanelCallback],
@@ -20,6 +21,7 @@ const ROUTES = [
     [/^err_/, handleErrorCallback],
     [/^bc_/, handleBroadcastCallback],
     [/^img_/, handleImageCallback],
+    [/^sec_/, handleSecurityCallback],
 ];
 
 const answer = (query, text, alert = false) =>
