@@ -119,6 +119,18 @@ async function show(message, [text, reply_markup]) {
     }
 }
 
+/** /security: opens the panel as a new message. */
+export async function securityCommand(message) {
+    const policy = await loadPolicy();
+    const [text, reply_markup] = homeView(policy, await loadOffenders(policy));
+    await api.sendMessage({
+        chat_id: message.chat.id,
+        text,
+        parse_mode: "HTML",
+        reply_markup,
+    });
+}
+
 /** Handles sec_* callbacks. Returns true when handled. */
 export async function handleSecurityCallback(query) {
     const data = query.data ?? "";

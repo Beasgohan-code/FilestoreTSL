@@ -116,6 +116,22 @@ export class Database {
         });
     }
 
+    static async setCredits(userId, amount) {
+        await this.addUser(userId);
+        await updateUser(userId, {
+            credits: amount,
+            totalCredits: sql`MAX(${users.totalCredits}, ${amount})`,
+        });
+    }
+
+    // never goes below zero
+    static async removeCredits(userId, amount) {
+        await this.addUser(userId);
+        await updateUser(userId, {
+            credits: sql`CASE WHEN ${users.credits} - ${amount} < 0 THEN 0 ELSE ${users.credits} - ${amount} END`,
+        });
+    }
+
     // only fills an empty balance, so it can't be paid twice
     static async giveRotatingCredits(userId, amount) {
         await db

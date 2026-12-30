@@ -1,11 +1,29 @@
-import { cache, kv, tasks } from "sdk";
+import { api, cache, kv, tasks } from "sdk";
 import { getConfigValue } from "../lib/config.js";
 import { extractQuality, getBaseName } from "../lib/helper/quality.js";
 import { logErrorOnly } from "../lib/helper/errorLog.js";
 import { autoBatchKey, autoBatchSettings } from "../lib/helper/autobatchStore.js";
 
+// Copies new posts from the forward source to the forward target.
+async function forwardNew(post) {
+    const source = Number(await getConfigValue("forwardSource"));
+    const target = Number(await getConfigValue("forwardTarget"));
+    if (!source || !target || target === source || post.chat?.id !== source)
+        return;
+    await api.copyMessage({
+        chat_id: target,
+        from_chat_id: source,
+        message_id: post.message_id,
+    });
+}
+
 // Records quality-tagged files posted to the DB channel for the auto-batch sweep.
 export default async function (post) {
+    try {
+        await forwardNew(post);
+    } catch (e) {
+        await logErrorOnly("autoForward", e, { extra: { chatId: post.chat?.id } });
+    }
     try {
         const { enabled, window } = await autoBatchSettings();
         if (!enabled) return;

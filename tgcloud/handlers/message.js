@@ -8,6 +8,7 @@ import { startCommand, reqCommandHandler } from "../lib/plugins/start.js";
 import {
     linkCommands,
     handleLinkInput,
+    handleDirectUpload,
 } from "../lib/plugins/link_generator.js";
 import { styleCommand } from "../lib/plugins/style.js";
 import { handleSettingInput } from "../lib/plugins/settingsUI.js";
@@ -27,6 +28,11 @@ import { markup } from "../lib/keyboard.js";
 import { appCommands, appStaffCommands } from "../lib/plugins/miniapp.js";
 import { imageCommands } from "../lib/plugins/imgupload.js";
 import { handleGroupCommand } from "../lib/plugins/group.js";
+import { walletCommands } from "../lib/plugins/wallet.js";
+import { helpCommands } from "../lib/plugins/help.js";
+import { staffToolCommands } from "../lib/plugins/staff.js";
+import { securityCommand } from "../lib/plugins/security.js";
+
 
 // open to everyone
 const privateCommands = {
@@ -34,6 +40,8 @@ const privateCommands = {
     style: styleCommand,
     req: reqCommandHandler,
     ...premiumCommands,
+    ...walletCommands,
+    ...helpCommands,
     ...appCommands,
     ...imageCommands,
 };
@@ -47,6 +55,8 @@ const staffCommands = {
     ...commandSetup,
     ...broadcastCommands,
     ...appStaffCommands,
+    ...staffToolCommands,
+    security: securityCommand,
 };
 
 // owner, admins and uploaders
@@ -54,6 +64,10 @@ const uploadCommands = { ...linkCommands };
 
 const TXT_FETCH_FAIL = changeFormat(
     "<b><i>{TG:cross|❌} Something went wrong. Please try again.</i></b>",
+);
+
+const TXT_BANNED = changeFormat(
+    "<b>{TG:lock|🔒} You are banned from using this bot.</b>",
 );
 
 const esc = (val) =>
@@ -144,6 +158,16 @@ export default async function (message, ctx) {
         const isStaff = userId === OWNER_ID || (await Database.isAdmin(userId));
         const isUploader = isStaff || (await Database.isUploader(userId));
 
+        // banned users get nothing; staff can't be banned
+        if (!isStaff && (await Database.isUserBan(userId))) {
+            await api.sendMessage({
+                chat_id: message.chat.id,
+                parse_mode: "HTML",
+                text: TXT_BANNED,
+            });
+            return;
+        }
+
         if (isStaff && message.media_group_id) {
             await safely("rememberAlbum", rememberAlbum(message));
         }
@@ -153,6 +177,18 @@ export default async function (message, ctx) {
         if (await handlePanelInput(message)) return;
         if (await handleSettingInput(message)) return;
         if (message.photo && (await handlePaymentScreenshot(message))) return;
+
+        // a file sent to the bot becomes a link; staff albums stay with broadcast
+        const plainMedia =
+            !message.text?.startsWith("/") &&
+            !message.caption?.startsWith("/") &&
+            !(isStaff && message.media_group_id);
+        if (
+            isUploader &&
+            plainMedia &&
+            (await handleDirectUpload(message))
+        )
+            return;
 
         const entity = message.entities?.[0];
         if (entity?.type !== "bot_command" || entity.offset !== 0) return;

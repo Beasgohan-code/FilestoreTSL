@@ -757,13 +757,59 @@ ${row("wallet|🪙", "Credits", `<code>${user.credits}</code>`)}</b></blockquote
     ]);
 }
 
-export const premiumCommands = { premium: openPlans, premuim: openPlans, info };
+// /approvepayment <user_id> <plan>: same effect as the Approve button.
+// The plan is a duration such as 1mon or a credit pack such as cr10.
+async function approvePayment(message) {
+    const [, rawUser, plan] = pySplit(message.text, null);
+    const userId = /^\d+$/.test(rawUser ?? "") ? Number(rawUser) : null;
+    let validPlan = isCreditKey(plan);
+    if (!validPlan && plan) {
+        try {
+            validPlan = parseDuration(plan) > 0;
+        } catch {
+            validPlan = false;
+        }
+    }
+    if (!userId || !validPlan) {
+        return send(
+            message.chat.id,
+            "<b>Usage</b>\n<code>/approvepayment user_id plan</code>\nPlan: <code>1mon</code>, <code>1y</code>, … or a credit pack such as <code>cr10</code>",
+        );
+    }
+
+    const { expires, told } = isCreditKey(plan)
+        ? await grantCredits(userId, creditsFromKey(plan), planLabel(plan))
+        : await activate(userId, parseDuration(plan), planLabel(plan));
+    await announceProof(userId, plan, (await priceFor(plan)) ?? "N/A", expires);
+    await send(
+        message.chat.id,
+        fmt(
+            `<b>{TG:check|✅} Payment approved</b>\n<code>${userId}</code> · <code>${esc(planLabel(plan))}</code>${told ? "" : "\n⚠️ The user couldn't be messaged."}`,
+        ),
+    );
+}
+
+// Opens the credit packs menu, used by /buycredits.
+export const openCredits = async (message) =>
+    send(message.chat.id, ...(await creditsView()));
+
+export const premiumCommands = {
+    premium: openPlans,
+    premuim: openPlans,
+    info,
+    mypremium: info,
+};
 
 export const premiumStaffCommands = {
     addpremium: addPremium,
     add_premuim: addPremium,
     rm_premium: removePremium,
     remove_premium: removePremium,
+    removepremium: removePremium,
     premium_users: async (message) =>
         send(message.chat.id, ...(await usersView(0))),
+    premiumusers: async (message) =>
+        send(message.chat.id, ...(await usersView(0))),
+    checkpremium: info,
+    approvepayment: approvePayment,
 };

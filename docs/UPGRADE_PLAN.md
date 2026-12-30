@@ -128,3 +128,29 @@ Bot API research: the Bot API changelog up to 10.5 (Nov–Dec 2026).
   and the bypass protection always agree. Only the first 1000 counters are listed.
 - Logic in `lib/helper/security.js`, tested in `tests/security.test.mjs`.
   The callbacks in `lib/plugins/security.js` load in `tests/modules.load.test.mjs`.
+
+## Round 8: genlink from files and the full command set
+
+- **Genlink from a file.** Uploaders send a file to the bot. It's copied into the DB channel and the
+  reply holds the normal and shortener links, the same as Awakener's `single_file_gen_handler`.
+  Staff albums still go to broadcast.
+- **Multi-DB routing.** With Multi Channel on, new files go round-robin over the main DB channel and
+  the extra channels in `extraDbChannels`. The counter is `kv.incr("db:route")`.
+- **Bans.** `/ban` and `/unban` (admins are protected). A banned user gets a notice on messages and
+  button presses. Staff can't be banned.
+- **Credits.** `/credits`, `/buycredits`, `/referral` for users. `/addcredit`, `/removecredit`,
+  `/setcredit`, `/creditstats`, `/listcredits` for staff.
+- **Premium.** `/mypremium` and `/checkpremium` (both show the info card), `/premiumusers`,
+  `/removepremium`, `/approvepayment <id> <plan>` (same effect as the Approve button).
+- **Staff.** `/usage` (bot data, since serverless has no CPU or RAM counters), `/autobatch on|off|status`,
+  `/security`, `/broadcast` (alias of `/b`).
+- **Uploaders.** `/cancelbatch` (and `/cancel`).
+- **Auto-forward.** `/set_forward_config` (owner) sets the source and target channel. New posts from the
+  source are copied to the target. `/forward_old` copies a range (owner, up to 50 posts).
+- **Help.** `/help` lists only the commands that the caller can use. `/about` shows the About page.
+- **Route.** Not ported. Awakener's `route.py` only serves the README as a web page, which a serverless
+  bot doesn't need.
+- Pure helpers in `lib/helper/commandArgs.js`, `dbRouting.js`, `credits.js`, tested in
+  `tests/commands.test.mjs`. Direct upload has a flow test (`tests/directUpload.flow.test.mjs`).
+- Not tested end-to-end: the ban and staff command handlers. They need a database, and the fake SDK
+  doesn't have one.

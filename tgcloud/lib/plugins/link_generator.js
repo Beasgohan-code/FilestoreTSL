@@ -5,6 +5,7 @@ import { changeFormat, getEmojiId } from "../helper/emoji.js";
 import { createPayload } from "../helper/links.js";
 import { logErrorOnly } from "../helper/errorLog.js";
 import { getBotUsername } from "../env.js";
+import { dbPool, parseChannelIds, routeIndex } from "../helper/dbRouting.js";
 
 const WAIT_SECONDS = 120;
 const MAX_BATCH = 100; // same limit as the file sender
@@ -251,7 +252,7 @@ const prompt = (mode, step) => {
         STEPS[mode] === 1 ? "the" : step === 0 ? "the FIRST" : "the LAST";
     return fmt(`<b>{TG:send|📩} ${trSmallCaps(`Send ${which} post`)}</b>
 {LINE}
-<blockquote>${trSmallCaps("Forward it from the channel, or send its post link.")}</blockquote>
+<blockquote>${trSmallCaps("Forward it from the channel, or send its post link. You can also send a file here.")}</blockquote>
 <i>/cancel • ${WAIT_SECONDS / 60} minutes</i>`);
 };
 
@@ -319,6 +320,60 @@ async function startFlow(message, mode) {
         { mode, posts, chatId, promptId: asked.message_id },
         { ttl: WAIT_SECONDS },
     );
+}
+
+// ------------------------------------------------------------ direct upload
+const MEDIA = ["document", "video", "audio"];
+
+// Round robin over the DB channels when Multi Channel is on.
+async function pickDbChannel(main) {
+    if (!(await getConfigValue("multiChannel"))) return main;
+    const pool = dbPool(
+        main,
+        parseChannelIds(await getConfigValue("extraDbChannels")),
+    );
+    const counter = await kv.incr("db:route", 1);
+    return pool[routeIndex(counter, pool.length)] ?? main;
+}
+
+// A file sent straight to the bot: copy it into a DB channel and reply with its links.
+// Call for uploaders, after the pending-prompt checks. true = handled.
+export async function handleDirectUpload(message) {
+    const kind = MEDIA.find((k) => message[k]);
+    if (!kind) return false;
+
+    const chatId = message.chat.id;
+    const main = Number(await getConfigValue("dbChannel"));
+    if (!main) {
+        await send(chatId, errorText("Set the DB Channel in /settings first."));
+        return true;
+    }
+
+    const wait = await send(
+        chatId,
+        fmt(`<b>{TG:search|🔍} ${trSmallCaps("Saving your file")}...</b>`),
+    );
+    try {
+        const channel = await pickDbChannel(main);
+        const copy = await api.copyMessage({
+            chat_id: channel,
+            from_chat_id: chatId,
+            message_id: message.message_id,
+        });
+        await remove(chatId, wait.message_id);
+        await sendLinks(chatId, [copy.message_id], channel);
+    } catch (e) {
+        await logErrorOnly("directUpload", e, { actor: message.from });
+        await edit(
+            chatId,
+            wait.message_id,
+            errorText(
+                "Couldn't save the file. Make sure the bot is an admin of the DB channel.",
+            ),
+            [closeRow()],
+        );
+    }
+    return true;
 }
 
 // Call in the message handler for staff only. true = used as input.
@@ -393,9 +448,27 @@ export async function handleLinkCallback(query) {
     return true;
 }
 
+// /cancelbatch and /cancel: ends a waiting link step, if there is one
+async function cancelCommand(message) {
+    const key = stateKey(message.from.id);
+    const state = await kv.get(key, { consistent: true });
+    await kv.delete(key);
+    if (state?.promptId) await remove(state.chatId, state.promptId);
+    await send(
+        message.chat.id,
+        fmt(
+            state
+                ? `<b>{TG:check|✅} ${trSmallCaps("Process cancelled.")}</b>`
+                : `<b>{TG:info|ℹ️} ${trSmallCaps("Nothing to cancel.")}</b>`,
+        ),
+    );
+}
+
 export const linkCommands = {
     genlink: (message) => startFlow(message, "genlink"),
     generatelink: (message) => startFlow(message, "genlink"),
     batch: (message) => startFlow(message, "batch"),
     flink: (message) => startFlow(message, "flink"),
+    cancelbatch: cancelCommand,
+    cancel: cancelCommand,
 };

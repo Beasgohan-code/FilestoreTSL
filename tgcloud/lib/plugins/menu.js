@@ -56,10 +56,9 @@ async function botMention() {
     return botName;
 }
 
-async function renderPage(query, name) {
+// The text and buttons of one page, for a given user.
+async function buildPage(user, name) {
     const page = PAGES[name];
-    const user = query.from;
-
     const text = safeFormat((await getConfigValue(page.key)) || page.fallback, {
         first: esc(user.first_name),
         last: esc(user.last_name),
@@ -80,6 +79,23 @@ async function renderPage(query, name) {
     if (owner) rows.push([btn("Owner", "crown", "success", { url: owner })]);
     for (let i = 0; i < nav.length; i += 2) rows.push(nav.slice(i, i + 2));
     rows.push([btn("Close", "cross", "danger", { callback_data: "close" })]);
+    return { text, rows };
+}
+
+// /about as a new message
+export async function sendAbout(message) {
+    const { text, rows } = await buildPage(message.from, "about");
+    await api.sendMessage({
+        chat_id: message.chat.id,
+        text,
+        parse_mode: "HTML",
+        reply_markup: markup(rows),
+        link_preview_options: await previewOptions(),
+    });
+}
+
+async function renderPage(query, name) {
+    const { text, rows } = await buildPage(query.from, name);
 
     try {
         await api.editMessageText({

@@ -10,6 +10,8 @@ import { handleBroadcastCallback } from "../lib/plugins/broadcast.js";
 import { logErrorOnly } from "../lib/helper/errorLog.js";
 import { handleImageCallback } from "../lib/plugins/imgupload.js";
 import { handleSecurityCallback } from "../lib/plugins/security.js";
+import { Database } from "../lib/database.js";
+import { OWNER_ID } from "../lib/env.js";
 
 const ROUTES = [
     [/^p[laidyrvt]:/, handlePanelCallback],
@@ -53,6 +55,14 @@ async function close(query) {
 export default async function (query) {
     const data = query.data ?? "";
     try {
+        if (
+            query.from.id !== OWNER_ID &&
+            (await Database.isUserBan(query.from.id)) &&
+            !(await Database.isAdmin(query.from.id))
+        ) {
+            return await answer(query, "You are banned.", true);
+        }
+
         if (data === "close") return await close(query);
 
         // a new settings prompt replaces any other pending prompt

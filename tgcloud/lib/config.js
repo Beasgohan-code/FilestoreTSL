@@ -128,6 +128,21 @@ export const DEFAULTS = {
     paymentMethods: item("Payment Methods", []),
     miniAppUrl: item("MiniApp URL", MINIAPP_URL),
     multiChannel: item("Multi Channel", false),
+    extraDbChannels: item(
+        "Extra DB Channels",
+        "",
+        "Send the extra DB channel IDs, separated by spaces (e.g. -1001234567890 -1009876543210). New files are spread across them when Multi Channel is on.",
+    ),
+    forwardSource: item(
+        "Forward Source",
+        "",
+        "Send the channel ID that new posts are copied from (e.g. -1001234567890). Send 0 to turn it off.",
+    ),
+    forwardTarget: item(
+        "Forward Target",
+        "",
+        "Send the channel ID that new posts are copied to. Send 0 to turn it off.",
+    ),
 };
 
 function findItem(key) {

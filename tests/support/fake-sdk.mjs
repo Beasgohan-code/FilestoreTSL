@@ -3,7 +3,7 @@ export const kvStore = new Map();
 export const cacheStore = new Map();
 export const calls = { sent: [], enqueued: [] };
 // Tests set the bot's status in its groups: "member" | "administrator"
-export const state = { botStatus: "member" };
+export const state = { botStatus: "member", failCopy: false };
 
 const sortedKeys = (map, prefix = "") =>
     [...map.keys()].filter((k) => k.startsWith(prefix)).sort();
@@ -12,6 +12,7 @@ export const kv = {
     async get(key) { return kvStore.has(key) ? structuredClone(kvStore.get(key)) : null; },
     async set(key, value) { kvStore.set(key, structuredClone(value)); return true; },
     async delete(key) { return kvStore.delete(key); },
+    async incr(key, delta = 1) { const n = (kvStore.get(key) ?? 0) + delta; kvStore.set(key, n); return n; },
     async entries({ prefix = "", limit = 100, cursor } = {}) {
         const keys = sortedKeys(kvStore, prefix);
         const start = cursor ? Number(cursor) : 0;
@@ -35,6 +36,13 @@ export const api = new Proxy({}, {
     get(_t, method) {
         if (method === "getMe") return async () => ({ id: 1, username: "testbot" });
         if (method === "getChatMember") return async () => ({ status: state.botStatus });
+        if (method === "copyMessage") {
+            return async (params) => {
+                calls.sent.push({ method, params });
+                if (state.failCopy) throw Object.assign(new Error("chat not found"), { description: "chat not found" });
+                return { message_id: 900 + calls.sent.length };
+            };
+        }
         return async (params) => { calls.sent.push({ method, params }); return { message_id: 42 }; };
     },
 });
@@ -42,7 +50,12 @@ export const api = new Proxy({}, {
 export class EndpointError extends Error {}
 export class BotApiError extends Error {}
 export class TaskError extends Error {}
-export const db = {};
+// chainable stub: any query returns itself (the tests don't read the database)
+const chain = new Proxy(function () {}, {
+    get(_t, prop) { return prop === "then" ? undefined : chain; },
+    apply() { return chain; },
+});
+export const db = chain;
 export const fetch = globalThis.fetch;
 export const FormData = globalThis.FormData;
 export class InputFile {}

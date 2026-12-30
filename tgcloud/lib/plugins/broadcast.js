@@ -535,4 +535,8 @@ export async function handleBroadcastCallback(query) {
     return true;
 }
 
-export const broadcastCommands = { b: broadcast, users: usersStats };
+export const broadcastCommands = {
+    b: broadcast,
+    broadcast,
+    users: usersStats,
+};

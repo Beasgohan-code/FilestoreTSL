@@ -6,23 +6,31 @@ import { OWNER_ID } from "../env.js";
 const list = (entries) =>
     entries.map(([command, description]) => ({ command, description }));
 
-const PUBLIC = list([
+export const PUBLIC = list([
     ["start", "🚀 Start the bot"],
     ["premium", "💎 View premium plans"],
     ["info", "👤 Your account and plan"],
+    ["credits", "🪙 Your wallet and balance"],
+    ["buycredits", "🛒 Buy a credit pack"],
+    ["referral", "🎁 Your invite link"],
+    ["app", "📱 Open the Mini App"],
     ["style", "✨ Turn text into fancy fonts"],
+    ["img", "🖼 Reply to an image to upload it"],
     ["req", "🔗 Create a channel request link"],
+    ["help", "❓ List the commands"],
+    ["about", "🤖 About this bot"],
 ]);
 
-const UPLOADER = list([
-    ["genlink", "📎 Link for one post"],
+export const UPLOADER = list([
+    ["genlink", "📎 Link for one post (or send a file)"],
     ["batch", "📚 Link for a range of posts"],
     ["flink", "🎬 Links grouped by quality"],
-    ["cancel", "❌ Cancel the current step"],
+    ["cancelbatch", "❌ Cancel the current step"],
 ]);
 
-const STAFF = list([
+export const STAFF = list([
     ["settings", "⚙️ Bot settings"],
+    ["security", "🔒 Security and token panel"],
     ["errors", "🚨 Error logs"],
     ["admins", "👑 Manage admins"],
     ["uploaders", "📤 Manage uploaders"],
@@ -30,9 +38,22 @@ const STAFF = list([
     ["premium_users", "📊 Premium user list"],
     ["addpremium", "➕ Give premium: id time"],
     ["rm_premium", "➖ Remove premium: id"],
-    ["setcommands", "📋 Refresh the command menu"],
+    ["checkpremium", "🔎 Check a user's premium"],
+    ["approvepayment", "✅ Approve a payment: id plan"],
+    ["addcredit", "➕ Add credits: id amount"],
+    ["removecredit", "➖ Remove credits: id amount"],
+    ["setcredit", "🎯 Set credits: id amount"],
+    ["creditstats", "📈 Credit totals"],
+    ["listcredits", "🏆 Top credit holders"],
+    ["ban", "🚫 Ban users: id …"],
+    ["unban", "♻️ Unban users: id …"],
+    ["usage", "📊 Bot usage"],
+    ["autobatch", "🧩 Auto batch on, off or status"],
+    ["set_forward_config", "🔀 Set forward source and target (owner)"],
+    ["forward_old", "📤 Copy old posts: start end (owner)"],
     ["b", "📢 Broadcast the replied message"],
     ["users", "👥 User stats and live check"],
+    ["setcommands", "📋 Refresh the command menu"],
 ]);
 
 // each person sees only the commands they can use

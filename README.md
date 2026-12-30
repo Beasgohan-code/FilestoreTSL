@@ -198,6 +198,135 @@ All values live in `tgcloud/lib/env.js`.
 <details open>
 <summary><b>👤 Everyone</b></summary>
 
+| Command      | Description                             |
+| ------------ | --------------------------------------- |
+| `/start`     | Start the bot                           |
+| `/premium`   | View premium plans                      |
+| `/info`      | Your account and plan                   |
+| `/credits`   | Your wallet and credit balance          |
+| `/buycredits`| Buy a credit pack                       |
+| `/referral`  | Your invite link and referral count     |
+| `/app`       | Open the Mini App                       |
+| `/style`     | Turn text into fancy fonts              |
+| `/img`       | Reply to an image to upload it          |
+| `/req`       | Create a channel request link           |
+| `/help`      | List the commands you can use           |
+| `/about`     | About this bot                          |
+
+</details>
+
+<details>
+<summary><b>📤 Uploaders</b></summary>
+
+| Command       | Description                                   |
+| ------------- | --------------------------------------------- |
+| `/genlink`    | Link for one post, or send a file to get one  |
+| `/batch`      | Link for a range of posts                     |
+| `/flink`      | Links grouped by quality                      |
+| `/cancelbatch`| Cancel the current step (`/cancel` works too) |
+
+</details>
+
+<details>
+<summary><b>👑 Admins</b></summary>
+
+| Command                    | Description                           |
+| -------------------------- | ------------------------------------- |
+| `/settings`                | Bot settings                          |
+| `/security`                | Security and token panel              |
+| `/admins`                  | Admin list (only the owner can edit)  |
+| `/uploaders`               | Manage uploaders                      |
+| `/channels`                | Manage channels                       |
+| `/premium_users`           | Premium user list                     |
+| `/addpremium <id> <time>`  | Give premium                          |
+| `/rm_premium <id>`         | Remove premium                        |
+| `/checkpremium <id>`       | Premium status of a user              |
+| `/approvepayment <id> <plan>` | Approve a payment by hand          |
+| `/addcredit <id> <n>`      | Add credits                           |
+| `/removecredit <id> <n>`   | Remove credits (never below zero)     |
+| `/setcredit <id> <n>`      | Set the balance                       |
+| `/creditstats`             | Credit totals                         |
+| `/listcredits`             | Top credit holders                    |
+| `/ban <id> …`              | Ban users                             |
+| `/unban <id> …`            | Unban users                           |
+| `/autobatch on\|off\|status` | Auto-batch switch                 |
+| `/b` or `/broadcast`       | Broadcast the replied message         |
+| `/users`                   | User stats and live check             |
+| `/usage`                   | Bot usage counts                      |
+| `/stream`                  | Play replied media in the Mini App    |
+| `/errors`                  | Error logs                            |
+| `/setcommands`             | Refresh the command menu              |
+
+</details>
+
+<details>
+<summary><b>👑 Owner only</b></summary>
+
+| Command                          | Description                          |
+| -------------------------------- | ------------------------------------ |
+| `/set_forward_config <src> <dst>`| Copy new posts from one channel to another (`0` turns it off) |
+| `/forward_old <start> <end>`     | Copy an old range of posts (ids or links, up to 50) |
+
+</details>
+
+---
+
+## 🧪 Tests
+
+```bash
+npm install
+npm test
+```
+
+Runs the pure helpers (quality detection, auto-batch rules) and an end-to-end
+check of the auto-batch flow. The bot's SDK is replaced by an in-memory fake, so
+no Telegram access is needed.
+
+## 🧭 CLI Reference
+
+| Command                    | What it does                                     |
+| -------------------------- | ------------------------------------------------ |
+| `npx tgcloud login`        | Link the project to your bot                     |
+| `npx tgcloud status`       | Show what differs between local and cloud        |
+| `npx tgcloud diff`         | Show the changes in detail                       |
+| `npx tgcloud push`         | Deploy code, schedules and the Mini App          |
+| `npx tgcloud migrate`      | Apply `schema.js` changes to the database        |
+| `npx tgcloud pull`         | Bring the local project in line with the cloud   |
+| `npx tgcloud run <module>` | Run a handler, endpoint or task on the server    |
+| `npx tgcloud tasks`        | Show the task queue and schedules                |
+| `npx tgcloud webhook`      | Check the webhook                                |
+| `npx tgcloud webhook sync` | Repair the webhook                               |
+
+Shortcuts: `npm run deploy` (push) and `npm run status`.
+More in [Telegram's Serverless docs](https://core.telegram.org/bots/serverless).
+
+---
+
+## 🔧 Configuration
+
+All values live in `tgcloud/lib/env.js`.
+
+| Variable              | Required | Description                                  |
+| --------------------- | :------: | -------------------------------------------- |
+| `OWNER_ID`            |    ✅    | Your Telegram user ID (number)               |
+| `SECRET_KEY`          |    ✅    | Your own long, random, private string        |
+| `DB_CHANNEL`          |    ✅    | Storage channel ID (also set in `/settings`) |
+| `ERROR_DB_CHANNEL_ID` |    ✅    | Log channel ID                               |
+| `MINIAPP_URL`         |    ✅    | URL printed by `npx tgcloud push`            |
+| `Tutorial`            |    ➖    | Link to your how-to post                     |
+| `ADMIN_KEY`           |    ➖    | Shortener admin key                          |
+| `BYPASS_URL`          |    ➖    | Shortener anti-bypass URL                    |
+| `IMGBB_API_KEY`       |    ➖    | ImgBB image uploads                          |
+| `FREEIMAGE_API_KEY`   |    ➖    | Freeimage uploads                            |
+| `CATBOX_USERHASH`     |    ➖    | Catbox account hash                          |
+
+---
+
+## 🤖 Commands
+
+<details open>
+<summary><b>👤 Everyone</b></summary>
+
 | Command    | Description                          |
 | ---------- | ------------------------------------ |
 | `/start`   | Start the bot                        |
