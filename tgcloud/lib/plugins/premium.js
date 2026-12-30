@@ -1,4 +1,5 @@
-import { api, kv } from "sdk";
+import { kv } from "sdk";
+import { api } from "../helper/styledApi.js";
 import { Database } from "../database.js";
 import { CLOSE_BTN, getConfigValue, trSmallCaps } from "../config.js";
 import { button, markup } from "../keyboard.js";
@@ -715,7 +716,8 @@ async function info(message) {
     const dcId = await getDcId(user.id);
     const account = accountSummary(user.id);
     const refers = await Database.getRefers(user.id);
-    const yes = (on) => (on ? "✅ Yes" : "❌ No");
+    const yes = (on) =>
+        on ? `✅ ${trSmallCaps("Yes")}` : `❌ ${trSmallCaps("No")}`;
 
     // plain text and rich tables: rich messages have no custom emoji here, so they can be sent as is
     const doc = createDoc()
@@ -723,7 +725,7 @@ async function info(message) {
         .pairs(
             [
                 ["User ID", String(user.id)],
-                ["Username", user.username ? `@${user.username}` : "None"],
+                ["Username", user.username ? `@${user.username}` : trSmallCaps("None")],
                 ["DC ID", String(dcId)],
                 ["Admin", yes(admin)],
                 ["Uploader", yes(Boolean(user.isUploader))],
@@ -745,7 +747,7 @@ async function info(message) {
         .pairs(
             [
                 ["Premium", yes(premium)],
-                ["Expires in", longDuration(premium ? user.expirePremium : null)],
+                ["Expires in", trSmallCaps(longDuration(premium ? user.expirePremium : null))],
                 ["Expiry date", premium ? when(user.expirePremium) : "N/A"],
             ],
             ["Field", "Value"],
@@ -754,7 +756,7 @@ async function info(message) {
         .pairs(
             [
                 ["Verified", yes(verified)],
-                ["Verify expires in", longDuration(verified ? user.expireVerify : null)],
+                ["Verify expires in", trSmallCaps(longDuration(verified ? user.expireVerify : null))],
                 ["Credits", String(user.credits)],
             ],
             ["Field", "Value"],

@@ -1,4 +1,5 @@
-import { api, kv } from "sdk";
+import { kv } from "sdk";
+import { api } from "../helper/styledApi.js";
 import { getConfigValue, trSmallCaps } from "../config.js";
 import { button, markup } from "../keyboard.js";
 import { changeFormat, getEmojiId } from "../helper/emoji.js";

@@ -178,3 +178,19 @@ Bot API research: the Bot API changelog up to 10.5 (Nov–Dec 2026).
   yet, because the exact field names are not confirmed.
 - Tests: `tests/richDoc.test.mjs` (pure) and `tests/richSend.flow.test.mjs` (rich, fallback, too long).
   Nothing has been sent to a live Telegram client.
+
+## Round 11: small caps everywhere
+
+- **Fixed `trSmallCaps`.** It used to change every letter outside `{}` and `<>`, which broke HTML
+  entities (`&amp;` became `&ᴀᴍᴘ;`), links and IDs inside `<code>`, `@mentions`, `/commands` and bare
+  URLs. Now only words change. `lib/helper/smallCaps.js`, tested in `tests/smallcaps.test.mjs`.
+- **One place for the bot.** `lib/helper/styledApi.js` is the Bot API client every module now uses.
+  It styles HTML text, captions, callback alerts and button labels on the way out. Raw and MarkdownV2
+  text, and every other API method, pass through unchanged.
+- **Rich messages.** Documents from `richDoc.js` set headings, labels and sentences in small caps.
+  Values, codes and links are kept exact. `/help` keeps the command names exact.
+- **Command menu.** Descriptions are styled in small caps. Command names stay as they are.
+- **Mini App.** `font-variant-caps: all-small-caps` on the page, with code, inputs and data excluded.
+  The text itself is unchanged, so the page's labels and tests still match.
+- The remaining English in messages that the wrapper doesn't cover (plain text with no `parse_mode`)
+  is deliberately left alone, so nothing that the user typed is changed.

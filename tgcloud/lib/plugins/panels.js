@@ -1,4 +1,5 @@
-import { api, kv } from "sdk";
+import { kv } from "sdk";
+import { api } from "../helper/styledApi.js";
 import { Database } from "../database.js";
 import { getConfigValue, trSmallCaps, escapeHtml } from "../config.js";
 import { previewOptions } from "./settingsUI.js";

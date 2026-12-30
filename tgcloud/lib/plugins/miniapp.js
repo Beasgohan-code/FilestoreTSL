@@ -1,4 +1,5 @@
-import { api, kv } from "sdk";
+import { kv } from "sdk";
+import { api } from "../helper/styledApi.js";
 import { MINIAPP_URL } from "../env.js";
 import { randomToken } from "../helper/crypto.js";
 import { getConfigValue } from "../config.js";

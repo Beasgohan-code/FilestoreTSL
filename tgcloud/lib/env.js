@@ -1,4 +1,4 @@
-import { api } from "sdk";
+import { api } from "./helper/styledApi.js";
 
 export const OWNER_ID = 7225682334; // your Telegram user ID
 export const SECRET_KEY = "change-me";

@@ -1,4 +1,5 @@
-import { api, kv } from "sdk";
+import { kv } from "sdk";
+import { api } from "../helper/styledApi.js";
 import { getConfigValue, trSmallCaps } from "../config.js";
 import { Database } from "../database.js";
 import { OWNER_ID } from "../env.js";
@@ -109,7 +110,7 @@ async function show(message, [text, reply_markup]) {
         await api.editMessageText({
             chat_id: message.chat.id,
             message_id: message.message_id,
-            text,
+            text: trSmallCaps(text),
             parse_mode: "HTML",
             reply_markup,
         });
@@ -125,7 +126,7 @@ export async function securityCommand(message) {
     const [text, reply_markup] = homeView(policy, await loadOffenders(policy));
     await api.sendMessage({
         chat_id: message.chat.id,
-        text,
+        text: trSmallCaps(text),
         parse_mode: "HTML",
         reply_markup,
     });
@@ -139,7 +140,7 @@ export async function handleSecurityCallback(query) {
     const answer = (text, alert = false) =>
         api.answerCallbackQuery({
             callback_query_id: query.id,
-            ...(text && { text, show_alert: alert }),
+            ...(text && { text: trSmallCaps(text), show_alert: alert }),
         });
 
     if (!(await isStaff(query.from.id))) return (await answer("Admins only", true), true);

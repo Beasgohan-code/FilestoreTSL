@@ -7,9 +7,15 @@ import { PUBLIC, UPLOADER, STAFF } from "./commands.js";
 import { sendAbout } from "./menu.js";
 
 // one list per role; the list is shown as "/command: description"
+// the command stays exact; the description (emoji removed) is set in small caps
 const section = (doc, title, list) => {
     doc.heading(title, 3);
-    doc.list(list.map((c) => `/${c.command}: ${c.description.replace(/^\S+\s/, "")}`));
+    doc.list(
+        list.map((c) => ({
+            lead: `/${c.command}`,
+            text: c.description.replace(/^\S+\s/, ""),
+        })),
+    );
 };
 
 export async function helpCommand(message) {

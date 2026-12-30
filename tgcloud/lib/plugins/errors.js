@@ -1,4 +1,5 @@
-import { api, db } from "sdk";
+import { db } from "sdk";
+import { api } from "../helper/styledApi.js";
 import { eq, desc } from "sdk/db";
 import { errorLogs } from "../../schema.js";
 import { Database } from "../database.js";

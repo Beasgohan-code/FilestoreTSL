@@ -1,4 +1,5 @@
-import { api, cache, kv, tasks } from "sdk";
+import { cache, kv, tasks } from "sdk";
+import { api } from "../lib/helper/styledApi.js";
 import { getConfigValue } from "../lib/config.js";
 import { extractQuality, getBaseName } from "../lib/helper/quality.js";
 import { logErrorOnly } from "../lib/helper/errorLog.js";

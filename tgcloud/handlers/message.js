@@ -1,4 +1,4 @@
-import { api } from "sdk";
+import { api } from "../lib/helper/styledApi.js";
 import { Database } from "../lib/database.js";
 import { logErrorOnly } from "../lib/helper/errorLog.js";
 import { changeFormat } from "../lib/helper/emoji.js";
@@ -22,7 +22,7 @@ import {
 import { errorCommands } from "../lib/plugins/errors.js";
 import { commandSetup } from "../lib/plugins/commands.js";
 import { broadcastCommands, rememberAlbum } from "../lib/plugins/broadcast.js";
-import { CLOSE_BTN, getConfigValue } from "../lib/config.js";
+import { CLOSE_BTN, getConfigValue, trSmallCaps } from "../lib/config.js";
 import { OWNER_ID } from "../lib/env.js";
 import { markup } from "../lib/keyboard.js";
 import { appCommands, appStaffCommands } from "../lib/plugins/miniapp.js";
@@ -67,7 +67,7 @@ const TXT_FETCH_FAIL = changeFormat(
 );
 
 const TXT_BANNED = changeFormat(
-    "<b>{TG:lock|🔒} You are banned from using this bot.</b>",
+    trSmallCaps("<b>{TG:lock|🔒} You are banned from using this bot.</b>"),
 );
 
 const esc = (val) =>

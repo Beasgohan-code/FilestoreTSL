@@ -1,4 +1,4 @@
-import { api } from "sdk";
+import { api } from "../lib/helper/styledApi.js";
 import { logErrorOnly } from "../lib/helper/errorLog.js";
 
 export default async function ({ chatId, messageIds }) {

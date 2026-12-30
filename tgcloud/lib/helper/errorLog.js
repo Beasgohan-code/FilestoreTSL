@@ -1,4 +1,5 @@
-import { api, db } from "sdk";
+import { db } from "sdk";
+import { api } from "./styledApi.js";
 import { errorLogs } from "../../schema.js";
 import { ERROR_DB_CHANNEL_ID } from "../env.js";
 import { localTime } from "./timezone.js";

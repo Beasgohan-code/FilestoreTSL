@@ -1,4 +1,5 @@
-import { api, kv, tasks } from "sdk";
+import { kv, tasks } from "sdk";
+import { api } from "../lib/helper/styledApi.js";
 import { getConfigValue } from "../lib/config.js";
 import { createPayload } from "../lib/helper/links.js";
 import { getBotUsername } from "../lib/env.js";

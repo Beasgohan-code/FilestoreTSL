@@ -1,4 +1,5 @@
-import { api, EndpointError } from "sdk";
+import { EndpointError } from "sdk";
+import { api } from "../lib/helper/styledApi.js";
 import { caller } from "../lib/webAuth.js";
 import { DEFAULTS, getConfig, setConfig } from "../lib/config.js";
 import { changeFormat } from "../lib/helper/emoji.js";

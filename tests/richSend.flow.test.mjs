@@ -35,7 +35,7 @@ test("falls back to classic HTML when rich fails", async () => {
     assert.ok(classic, "classic message sent");
     assert.equal(classic.params.parse_mode, "HTML");
     assert.ok(!/<table/.test(classic.params.text));
-    assert.match(classic.params.text, /<b>Wallet<\/b>/);
+    assert.match(classic.params.text, /<b>ᴡᴀʟʟᴇᴛ<\/b>/);
 });
 
 test("very long documents skip rich and go straight to classic", async () => {

@@ -1,7 +1,8 @@
-import { api } from "sdk";
+import { api } from "../helper/styledApi.js";
 import { Database } from "../database.js";
 import { logErrorOnly } from "../helper/errorLog.js";
 import { OWNER_ID } from "../env.js";
+import { trSmallCaps } from "../config.js";
 
 const list = (entries) =>
     entries.map(([command, description]) => ({ command, description }));
@@ -57,18 +58,22 @@ export const STAFF = list([
 ]);
 
 // each person sees only the commands they can use
+// the menu shows descriptions in small caps too; command names stay as they are
+const styled = (commands) =>
+    commands.map((c) => ({ ...c, description: trSmallCaps(c.description) }));
+
 export async function setBotCommands() {
     await api.setMyCommands({
-        commands: PUBLIC,
+        commands: styled(PUBLIC),
         scope: { type: "all_private_chats" },
     });
 
     const roles = new Map();
     for (const u of await Database.allUploaders())
-        roles.set(u.id, [...PUBLIC, ...UPLOADER]);
+        roles.set(u.id, styled([...PUBLIC, ...UPLOADER]));
     const admins = (await Database.allAdmins()).map((u) => u.id);
     for (const id of [OWNER_ID, ...admins])
-        roles.set(id, [...PUBLIC, ...UPLOADER, ...STAFF]);
+        roles.set(id, styled([...PUBLIC, ...UPLOADER, ...STAFF]));
 
     let done = 0;
     for (const [chatId, commands] of roles) {

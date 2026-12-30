@@ -70,7 +70,7 @@ test("sweep builds one batch link for a settled run and logs it", async () => {
 
     const logs = sdk.calls.sent.filter((c) => c.method === "sendMessage" && c.params.chat_id === LOG);
     assert.equal(logs.length, 1);
-    assert.match(logs[0].params.text, /Files:<\/b> 3 \(1080p\)/);
+    assert.match(logs[0].params.text, /ꜰɪʟᴇꜱ:<\/b> 3 \(1080/);
     assert.match(logs[0].params.text, /https:\/\/t\.me\/testbot\?start=/);
     // records are consumed so nothing is batched twice
     assert.equal([...sdk.kvStore.keys()].filter((k) => k.startsWith(`ab:${CHANNEL}:`)).length, 0);

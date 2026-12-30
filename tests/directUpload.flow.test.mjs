@@ -37,7 +37,7 @@ test("asks for the DB channel when it isn't set", async () => {
     assert.equal(await handleDirectUpload(fileMsg(10)), true);
     assert.equal(copies().length, 0);
     const text = sdk.calls.sent.at(-1).params.text;
-    assert.match(text, /DB Channel/);
+    assert.match(text, /ᴅʙ ᴄʜᴀɴɴᴇʟ/);
 });
 
 test("copies the file into the DB channel and sends links", async () => {
@@ -70,7 +70,7 @@ test("a failed copy is reported and doesn't crash", async () => {
     assert.equal(copies().length, 1);
     // the "Saving" message is edited into the error, not replaced
     const edit = sdk.calls.sent.filter((c) => c.method === "editMessageText").at(-1);
-    assert.match(edit.params.text, /DB channel/);
+    assert.match(edit.params.text, /ᴅʙ ᴄʜᴀɴɴᴇʟ/);
 });
 
 test("a channel that rejects the copy falls back to the next one", async () => {

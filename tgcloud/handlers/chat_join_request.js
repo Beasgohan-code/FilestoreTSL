@@ -1,4 +1,4 @@
-import { api } from "sdk";
+import { api } from "../lib/helper/styledApi.js";
 import { Database } from "../lib/database.js";
 import { logErrorOnly } from "../lib/helper/errorLog.js";
 import { changeFormat, getEmojiId } from "../lib/helper/emoji.js";

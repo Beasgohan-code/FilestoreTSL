@@ -1,4 +1,5 @@
-import { fetch, api, kv } from "sdk";
+import { fetch, kv } from "sdk";
+import { api } from "./styledApi.js";
 import { button, markup } from "../keyboard.js";
 import { getEmojiId, changeFormat } from "./emoji.js";
 import { getConfigValue, trSmallCaps } from "../config.js";

@@ -1,4 +1,4 @@
-import { api } from "sdk";
+import { api } from "./styledApi.js";
 import { logErrorOnly } from "./errorLog.js";
 import { MAX_RICH_CHARS } from "./richDoc.js";
 

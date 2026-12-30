@@ -8,7 +8,8 @@ import { changeFormat, getEmojiId } from "../helper/emoji.js";
 import { button, markup } from "../keyboard.js";
 import { decode } from "../helper/crypto.js";
 
-import { api, tasks } from "sdk";
+import { tasks } from "sdk";
+import { api } from "../helper/styledApi.js";
 import { CLOSE_BTN, getConfigValue, trSmallCaps } from "../config.js";
 import { Database } from "../database.js";
 import { logErrorOnly } from "../helper/errorLog.js";

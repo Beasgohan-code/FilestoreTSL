@@ -1,5 +1,6 @@
 // Staff and owner commands: bans, usage, auto-batch switch, credit admin, auto-forward.
-import { api, kv } from "sdk";
+import { kv } from "sdk";
+import { api } from "../helper/styledApi.js";
 import { Database } from "../database.js";
 import { getConfigValue, setConfig, trSmallCaps } from "../config.js";
 import { OWNER_ID } from "../env.js";
@@ -37,7 +38,10 @@ const send = (chatId, text, rows) =>
 
 const reply = (message, text) => send(message.chat.id, fmt(text));
 const usage = (message, text) =>
-    send(message.chat.id, `<b>Usage</b>\n<code>${esc(text)}</code>`);
+    send(
+        message.chat.id,
+        `<b>${trSmallCaps("Usage")}</b>\n<code>${esc(text)}</code>`,
+    );
 // everything after the command name, e.g. "1 2 3"
 const rest = (message) => message.text.trim().split(/\s+/).slice(1).join(" ");
 const args = (message) => message.text.trim().split(/\s+/).slice(1);

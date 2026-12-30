@@ -1,4 +1,5 @@
-import { api, kv } from "sdk";
+import { kv } from "sdk";
+import { api } from "../lib/helper/styledApi.js";
 import { handlePanelCallback } from "../lib/plugins/panels.js";
 import { handlePremiumCallback } from "../lib/plugins/premium.js";
 import { handleLinkCallback } from "../lib/plugins/link_generator.js";
@@ -12,6 +13,7 @@ import { handleImageCallback } from "../lib/plugins/imgupload.js";
 import { handleSecurityCallback } from "../lib/plugins/security.js";
 import { Database } from "../lib/database.js";
 import { OWNER_ID } from "../lib/env.js";
+import { trSmallCaps } from "../lib/config.js";
 
 const ROUTES = [
     [/^p[laidyrvt]:/, handlePanelCallback],
@@ -60,7 +62,7 @@ export default async function (query) {
             (await Database.isUserBan(query.from.id)) &&
             !(await Database.isAdmin(query.from.id))
         ) {
-            return await answer(query, "You are banned.", true);
+            return await answer(query, trSmallCaps("You are banned."), true);
         }
 
         if (data === "close") return await close(query);

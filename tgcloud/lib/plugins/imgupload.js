@@ -1,4 +1,5 @@
-import { api, kv, fetch, FormData, InputFile } from "sdk";
+import { kv, fetch, FormData, InputFile } from "sdk";
+import { api } from "../helper/styledApi.js";
 import * as env from "../env.js";
 import { setConfig } from "../config.js";
 import { Database } from "../database.js";

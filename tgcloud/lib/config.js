@@ -206,21 +206,8 @@ export async function resetConfig(key) {
     await kv.delete(`config:${key}`);
 }
 
-const SMALL_CAPS = "ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡxʏᴢ";
-const PATTERN = /\{[^}]*\}|<[^>]*>|[^{}<>]+/g;
-
-export function trSmallCaps(text) {
-    if (!text) return "";
-
-    return String(text).replace(PATTERN, (part) => {
-        // leave {placeholders} and <html tags> as they are
-        if (part.startsWith("{") || part.startsWith("<")) return part;
-
-        return part
-            .toLowerCase()
-            .replace(/[a-z]/g, (ch) => SMALL_CAPS[ch.charCodeAt(0) - 97]);
-    });
-}
+import { trSmallCaps } from "./helper/smallCaps.js";
+export { trSmallCaps };
 
 export const BACK_BTN = button(trSmallCaps("« Back"), {
     callback_data: "main_settings",

@@ -1,4 +1,4 @@
-import { api } from "sdk";
+import { api } from "../helper/styledApi.js";
 import { Database } from "../database.js";
 import { getConfigValue, trSmallCaps, CLOSE_BTN } from "../config.js";
 import { button, markup } from "../keyboard.js";

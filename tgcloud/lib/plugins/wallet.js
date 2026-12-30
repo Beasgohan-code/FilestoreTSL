@@ -1,5 +1,5 @@
 // User commands: /credits, /referral, /buycredits. Rich messages with a classic fallback.
-import { api } from "sdk";
+import { api } from "../helper/styledApi.js";
 import { Database } from "../database.js";
 import { getConfigValue, trSmallCaps } from "../config.js";
 import { button, markup } from "../keyboard.js";
@@ -48,7 +48,7 @@ export async function referralCommand(message) {
     const refers = await Database.getRefers(id);
     const share = `https://t.me/share/url?url=${encodeURIComponent(link)}`;
 
-    const doc = createDoc().heading("🎁 Invite & earn", 2).quote(link);
+    const doc = createDoc().heading("🎁 Invite & earn", 2).quote(link, { raw: true });
     if (reward > 0) {
         doc.para(`Every friend who joins with your link earns you ${reward} credits.`);
     }

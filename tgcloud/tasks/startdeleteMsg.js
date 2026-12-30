@@ -1,4 +1,4 @@
-import { api } from "sdk";
+import { api } from "../lib/helper/styledApi.js";
 import { logErrorOnly } from "../lib/helper/errorLog.js";
 import { getConfigValue, trSmallCaps } from "../lib/config.js";
 import { markup, button } from "../lib/keyboard.js";

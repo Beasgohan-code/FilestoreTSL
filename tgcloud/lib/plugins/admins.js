@@ -1,4 +1,4 @@
-import { api } from "sdk";
+import { api } from "../helper/styledApi.js";
 import { getConfigTxTBtn } from "../config.js";
 import { markup } from "../keyboard.js";
 import { OWNER_ID } from "../env.js";

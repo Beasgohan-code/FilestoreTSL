@@ -18,13 +18,16 @@
     --radius:14px;
   }
   *{box-sizing:border-box}
+  /* words are set in small caps; code, links, inputs and data stay as written */
   body{
+    font-variant-caps:all-small-caps;
     margin:0;
     padding:calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
     font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
     background:var(--bg);color:var(--text);
     -webkit-tap-highlight-color:transparent;
   }
+  code,pre,kbd,samp,input,textarea,.ref-link,.raw,[data-raw]{font-variant-caps:normal}
   header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
   h1{font-size:20px;margin:0}
   nav{display:flex;gap:8px;flex-wrap:wrap}

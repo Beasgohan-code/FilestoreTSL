@@ -1,4 +1,5 @@
-import { api, kv, EndpointError } from "sdk";
+import { kv, EndpointError } from "sdk";
+import { api } from "../lib/helper/styledApi.js";
 import { caller } from "../lib/webAuth.js";
 
 const CHUNK = 384 * 1024; // divisible by 3, so base64 parts stay clean
