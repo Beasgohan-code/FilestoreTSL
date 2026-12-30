@@ -111,6 +111,11 @@ export const DEFAULTS = {
         "<blockquote><b>{TG:cross|🚫} Sᴏʀʀʏ, ʏᴏᴜ ᴀʀᴇ ʙᴀɴɴᴇᴅ</b></blockquote>",
     ),
     priceTxt: item("Price Text", PRICE_TXT),
+    creditPackTxt: item(
+        "Credit Packs",
+        "",
+        "Send one pack per line, like <code>10 credits ➜ ₹50</code>. Leave empty to hide credit packs.",
+    ),
     notAdminTxt: item(
         "Not Admin Text",
         "<b><blockquote>Yᴏᴜʀ ɴᴏᴛ ᴍʏ Sᴇɴᴘᴀɪ, sᴏ ғᴜᴄᴋ ᴏғғ !</blockquote></b>",

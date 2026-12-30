@@ -14,6 +14,12 @@ import { logErrorOnly } from "../helper/errorLog.js";
 import { getBotUsername, OWNER_ID } from "../env.js";
 import { accountSummary } from "../helper/accountAge.js";
 import { localTime } from "../helper/timezone.js";
+import {
+    parseCreditPacks,
+    isCreditKey,
+    creditsFromKey,
+    creditPackLabel,
+} from "../helper/creditPacks.js";
 
 const PENDING_TTL = 1800; // seconds a payment session stays open
 const PAGE_SIZE = 8;
@@ -154,9 +160,17 @@ export function parsePlans(raw = "") {
 }
 
 const planLabel = (key) => {
+    if (isCreditKey(key)) return creditPackLabel(key);
     const [, n, unit] = key.match(/^(\d+)(mon|d|w|y)$/);
     return `${n} ${NAMES[unit]}${n === "1" ? "" : "s"}`;
 };
+
+// price of a premium plan ("3d") or a credit pack ("cr10")
+async function priceFor(key) {
+    if (isCreditKey(key))
+        return parseCreditPacks(await getConfigValue("creditPackTxt"))[key];
+    return parsePlans(await getConfigValue("priceTxt"))[key];
+}
 
 // saved in /settings as "Name - https://link-to-qr"
 async function payMethods() {
@@ -232,12 +246,40 @@ async function plansView(userId) {
     const rows = pairs(buttons);
     if (await isStaff(userId))
         rows.push([cbk("Premium Users", "stats", "success", "prm_list:0")]);
+    if (Object.keys(parseCreditPacks(await getConfigValue("creditPackTxt"))).length)
+        rows.push([cbk("Buy Credits", "wallet", "success", "crd_menu")]);
     rows.push([closeBtn()]);
 
     const text = safeFormat(PREMIUM_TXT, {
         PRICE_TXT: buttons.length ? fmt(raw.trim()) : "No plans are set yet.",
     });
     return [text, rows];
+}
+
+// credit packs: same payment flow as plans, but approval adds credits
+async function creditsView() {
+    const raw = await getConfigValue("creditPackTxt");
+    const buttons = Object.keys(parseCreditPacks(raw)).map((key) =>
+        cbk(creditPackLabel(key), "wallet", "primary", `prm_plan:${key}`),
+    );
+    const rows = pairs(buttons);
+    rows.push([cbk("Back", "back", "success", "buy_premuim"), closeBtn()]);
+    const text = buttons.length
+        ? fmt(`<b>{TG:wallet|🪙} Buy Credits</b>\n{LINE}\n${raw.trim()}`)
+        : "No credit packs are set yet.";
+    return [text, rows];
+}
+
+async function grantCredits(userId, amount, label) {
+    await Database.addCredits(userId, amount);
+    const { credits } = await Database.getUser(userId);
+    const told = await tryNotify(
+        userId,
+        fmt(
+            `<b>{TG:wallet|🪙} Credits Added</b>\n{LINE}\n<blockquote><b>Added ➜ <code>${esc(label)}</code>\nBalance ➜ <code>${credits}</code></b></blockquote>\n{TG:gift|🎁} Thanks for your purchase!`,
+        ),
+    );
+    return { expires: null, told };
 }
 
 // ------------------------------------------------------------------ user list
@@ -359,11 +401,14 @@ How it works:
         await edit(message, text, [
             [cbk("Buy Premium", "vip", "primary", "buy_premuim"), closeBtn()],
         ]);
+    } else if (action === "crd_menu") {
+        await answer();
+        await edit(message, ...(await creditsView()));
     } else if (action === "prm_list") {
         await answer();
         await edit(message, ...(await usersView(Number(arg) || 0)));
     } else if (action === "prm_plan") {
-        const price = parsePlans(await getConfigValue("priceTxt"))[arg];
+        const price = await priceFor(arg);
         const methods = await payMethods();
         if (!price || !methods.length) {
             return (
@@ -394,7 +439,7 @@ How it works:
             rows,
         );
     } else if (action === "prm_pay") {
-        const price = parsePlans(await getConfigValue("priceTxt"))[arg];
+        const price = await priceFor(arg);
         const method = (await payMethods())[Number(extra)];
         if (!price || !method)
             return (answer("Please choose the plan again.", true), true);
@@ -436,7 +481,7 @@ How it works:
             .catch(() => {});
     } else if (action === "prm_ok" || action === "prm_no") {
         const userId = Number(extra);
-        const price = parsePlans(await getConfigValue("priceTxt"))[arg];
+        const price = await priceFor(arg);
 
         // removing the buttons works only once, so a double tap can't pay out twice
         try {
@@ -451,11 +496,9 @@ How it works:
 
         let status;
         if (action === "prm_ok") {
-            const { expires, told } = await activate(
-                userId,
-                parseDuration(arg),
-                planLabel(arg),
-            );
+            const { expires, told } = isCreditKey(arg)
+                ? await grantCredits(userId, creditsFromKey(arg), planLabel(arg))
+                : await activate(userId, parseDuration(arg), planLabel(arg));
             status = `✅ Approved by ${mention(user)}`;
             await answer(
                 told

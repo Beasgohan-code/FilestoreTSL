@@ -12,7 +12,7 @@ import { handleImageCallback } from "../lib/plugins/imgupload.js";
 
 const ROUTES = [
     [/^p[laidyrvt]:/, handlePanelCallback],
-    [/^(buy_premuim$|refer_users$|prm_)/, handlePremiumCallback],
+    [/^(buy_premuim$|refer_users$|prm_|crd_)/, handlePremiumCallback],
     [/^ln_/, handleLinkCallback],
     [/^font_/, handleStyleCallback],
     [/^(main_settings$|(sw|st|dl|ry|rm|tg|md)_)/, handleSettingsCallback],

@@ -81,7 +81,7 @@ Bot API research: the Bot API changelog up to 10.5 (Nov–Dec 2026).
 | Small-caps / fancy fonts | Already present (`/style`) |
 | Group replies | Done (round 3) |
 | Token-based access links and bypass limits | Done (round 4): expiry, invalid-attempt block, bypass log |
-| Credit packages (per-package price list) | Not yet, check overlap with premium |
+| Credit packages (per-package price list) | Done (round 6) |
 | Security panel (bypass logs) | Not yet |
 | Route, about/others commands | Not yet |
 
@@ -106,3 +106,14 @@ Bot API research: the Bot API changelog up to 10.5 (Nov–Dec 2026).
 - **Wallet card**: credits, plus a usage bar (used out of total).
 - The `me` endpoint returns two new fields, `referral` and `wallet`. Existing fields are unchanged.
 - Mini App behaviour is tested in `tests/miniapp.flow.test.mjs` with jsdom (`npm test`).
+
+## Round 6: credit packs
+
+- **Setting `creditPackTxt`** ("Credit Packs"), one pack per line: `10 credits ➜ ₹50`.
+  Empty means the feature is hidden.
+- **Buy Credits** button in the premium menu (shown only when packs exist), with its own list.
+- Packs reuse the premium payment flow: choose a pack, choose a payment method,
+  send the screenshot, staff approve or reject. Approval adds credits instead of premium time.
+  The user gets a "Credits Added" message with the new balance.
+- Pure parsing in `lib/helper/creditPacks.js` (tested in `tests/creditPacks.test.mjs`).
+- `tests/modules.load.test.mjs` imports every bot module under the SDK fake, to catch load-time errors.
