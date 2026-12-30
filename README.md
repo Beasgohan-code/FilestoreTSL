@@ -253,7 +253,7 @@ All values live in `tgcloud/lib/env.js`.
 | `/b` or `/broadcast`       | Broadcast the replied message         |
 | `/users`                   | User stats and live check             |
 | `/usage`                   | Bot usage counts                      |
-| `/stream`                  | Play replied media in the Mini App    |
+| `/stream`                  | Play replied media (in the Mini App up to 20 MB, bigger files in the chat) |
 | `/errors`                  | Error logs                            |
 | `/setcommands`             | Refresh the command menu              |
 
@@ -365,7 +365,7 @@ All values live in `tgcloud/lib/env.js`.
 | `/rm_premium <id>`       | Remove premium                       |
 | `/b`                     | Broadcast the replied message        |
 | `/users`                 | User stats and live check            |
-| `/stream`                | Play replied media in the Mini App   |
+| `/stream`                | Play replied media (Mini App up to 20 MB, bigger files in chat) |
 | `/errors`                | Error logs                           |
 | `/setcommands`           | Refresh the command menu             |
 

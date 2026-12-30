@@ -220,3 +220,18 @@ Bot API research: the Bot API changelog up to 10.5 (Nov–Dec 2026).
   mapped server-side from known kinds, so stored text can't inject markup.
 - **Not done.** Bypass and shortener statistics (Awakener `bypass_stats`, `shortener_stats`) and
   custom reply texts (`reply_txt`). Still open.
+
+## Round 12: /stream for big videos
+
+- **Cause.** Bot API downloads (`getFile`) are capped at 20 MB. The old size check was commented
+  out, so a bigger video was accepted and then failed silently in the player.
+- **Fix.** `lib/helper/streamPlan.js` decides the delivery. Up to 20 MB (inclusive) opens in the
+  Mini App. Anything larger, or with no size, is re-sent in the chat by `file_id` using the
+  matching method (`sendVideo`, `sendAudio`, `sendPhoto`, `sendVoice`, `sendAnimation`,
+  `sendDocument`). Re-sending by `file_id` does not download the file, so it works at any size
+  the bot holds. Telegram's own player takes over.
+- **SVG** is never played, in the app or in the chat.
+- Tests: `tests/streamPlan.test.mjs`, `tests/stream.flow.test.mjs`.
+- **Known limit.** The media endpoint re-streams from the start of the file for every 384 KB chunk,
+  so a 20 MB file costs about 500 MB of Bot API traffic. A cache or a larger chunk needs a check of
+  the Serverless response size first. Not changed.
