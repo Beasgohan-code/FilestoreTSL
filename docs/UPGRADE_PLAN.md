@@ -53,3 +53,34 @@ Bot API research: the Bot API changelog up to 10.5 (Nov–Dec 2026).
   The bot already has QR payments in premium; check that before porting.
 - **Tests**: only the pure helpers are tested. Handlers need the SDK, so they
   can't run locally yet.
+
+## Round 3: group commands with ephemeral replies
+
+- The bot used to ignore every group message. Now `/start`, `/info`, `/premium`,
+  `/app` and `/help` in a group get a reply that points to the private chat (`lib/plugins/group.js`).
+  - An administrator bot sends an ephemeral message (Bot API 10.2+,
+    `ephemeral_message_parameters.receiver_user_id`), so only the sender sees it.
+  - Other bots reply publicly and the reply is deleted after 60 s.
+  - Group replies never contain files, account data or payment details.
+- Bot API note: since 10.3 the receiver goes inside `ephemeral_message_parameters`.
+  The old flat `receiver_user_id` is no longer documented.
+- Delivery of ephemeral messages is not guaranteed, so the bot never relies on
+  one for anything important.
+
+## Feature status against Awakener File-Store
+
+| Awakener feature | Status here |
+| --- | --- |
+| Batch / genlink / flink / quality grouping | Already present |
+| Auto batch from channel posts | Done (round 2) |
+| Quality detection | Done (round 1) |
+| Force subscribe, join requests | Already present |
+| Premium plans, QR payments, expiry | Already present |
+| Shortener, credits, referrals | Already present |
+| Broadcast | Already present |
+| Small-caps / fancy fonts | Already present (`/style`) |
+| Group replies | Done (round 3) |
+| Token-based access links and bypass limits | Not yet |
+| Credit packages (per-package price list) | Not yet, check overlap with premium |
+| Security panel (bypass logs) | Not yet |
+| Route, about/others commands | Not yet |

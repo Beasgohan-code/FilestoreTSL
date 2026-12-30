@@ -26,6 +26,7 @@ import { OWNER_ID } from "../lib/env.js";
 import { markup } from "../lib/keyboard.js";
 import { appCommands, appStaffCommands } from "../lib/plugins/miniapp.js";
 import { imageCommands } from "../lib/plugins/imgupload.js";
+import { handleGroupCommand } from "../lib/plugins/group.js";
 
 // open to everyone
 const privateCommands = {
@@ -120,7 +121,12 @@ async function registerUser(message) {
 }
 
 export default async function (message, ctx) {
-    if (message.chat.type !== "private" || message.from.is_bot) return;
+    if (message.from?.is_bot) return;
+    if (message.chat.type === "group" || message.chat.type === "supergroup") {
+        await handleGroupCommand(message);
+        return;
+    }
+    if (message.chat.type !== "private") return;
 
     const userId = message.from.id;
     // a failure here is logged but doesn't block the command

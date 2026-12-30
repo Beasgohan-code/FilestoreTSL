@@ -2,6 +2,8 @@
 export const kvStore = new Map();
 export const cacheStore = new Map();
 export const calls = { sent: [], enqueued: [] };
+// Tests set the bot's status in its groups: "member" | "administrator"
+export const state = { botStatus: "member" };
 
 const sortedKeys = (map, prefix = "") =>
     [...map.keys()].filter((k) => k.startsWith(prefix)).sort();
@@ -32,7 +34,8 @@ export const tasks = {
 export const api = new Proxy({}, {
     get(_t, method) {
         if (method === "getMe") return async () => ({ id: 1, username: "testbot" });
-        return async (params) => { calls.sent.push({ method, params }); return { message_id: 1 }; };
+        if (method === "getChatMember") return async () => ({ status: state.botStatus });
+        return async (params) => { calls.sent.push({ method, params }); return { message_id: 42 }; };
     },
 });
 
