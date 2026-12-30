@@ -13,6 +13,8 @@ import {
 import { logErrorOnly } from "../helper/errorLog.js";
 import { getBotUsername, OWNER_ID } from "../env.js";
 import { accountSummary } from "../helper/accountAge.js";
+import { createDoc } from "../helper/richDoc.js";
+import { sendRich } from "../helper/richSend.js";
 import { localTime } from "../helper/timezone.js";
 import {
     parseCreditPacks,
@@ -711,50 +713,68 @@ async function info(message) {
     const premium = Boolean(user.isPremium && user.expirePremium > new Date());
     const verified = Boolean(user.isVerify && user.expireVerify > new Date());
     const dcId = await getDcId(user.id);
-    const uploader = Boolean(user.isUploader);
-
-    const row = (emoji, label, value) =>
-        `{TG:${emoji}} ${sc(label)} ➜ ${value}`;
     const account = accountSummary(user.id);
+    const refers = await Database.getRefers(user.id);
+    const yes = (on) => (on ? "✅ Yes" : "❌ No");
 
-    const text = fmt(`<b>{TG:crown|👑} ${sc("User Info")} {TG:crown|👑}</b>
-{LINE}
-
-<blockquote><b>${row("star|🔹", "User ID", `<code>${user.id}</code>`)}
-${row("star|🔹", "Username", user.username ? `@${esc(user.username)}` : sc("None"))}
-${row("star|🔹", "DC ID", `<code>${dcId}</code>`)}
-${row("star|🔹", "Admin", yesNo(admin))}
-${row("star|🔹", "Refers", await Database.getRefers(user.id))}
-${row("star|🔹", "Uploader", yesNo(uploader))}
-${row("star|🔹", "Banned", yesNo(user.isBan))}</b></blockquote>
-
-<blockquote><b>${fmt(`{TG:cal|📅} ${sc("Account Age & Activity")} {TG:cal|📅}`)}
-${row("profile|🗓️", "Created", account.created)}
-${row("time|⏳", "Age", account.age)}
-${row("stats|📜", "Status", account.status)}</b></blockquote>
-
-<blockquote><b>${row("vip|💎", "Premium", yesNo(premium))}
-${row("time|⏳", "Expires In", sc(longDuration(premium ? user.expirePremium : null)))}
-${row("history|📜", "Expiry Date", premium ? when(user.expirePremium) : "N/A")}</b></blockquote>
-
-<blockquote><b>${row("check|✅", "Verified", yesNo(verified))}
-${row("time|⏳", "Verify Expires In", sc(longDuration(verified ? user.expireVerify : null)))}
-${row("wallet|🪙", "Credits", `<code>${user.credits}</code>`)}</b></blockquote>`);
+    // plain text and rich tables: rich messages have no custom emoji here, so they can be sent as is
+    const doc = createDoc()
+        .heading(`👑 User info`, 2)
+        .pairs(
+            [
+                ["User ID", String(user.id)],
+                ["Username", user.username ? `@${user.username}` : "None"],
+                ["DC ID", String(dcId)],
+                ["Admin", yes(admin)],
+                ["Uploader", yes(Boolean(user.isUploader))],
+                ["Banned", yes(Boolean(user.isBan))],
+                ["Refers", String(refers)],
+            ],
+            ["Field", "Value"],
+        )
+        .heading("📅 Account", 3)
+        .pairs(
+            [
+                ["Created", account.created],
+                ["Age", account.age],
+                ["Status", account.status],
+            ],
+            ["Field", "Value"],
+        )
+        .heading("💎 Premium", 3)
+        .pairs(
+            [
+                ["Premium", yes(premium)],
+                ["Expires in", longDuration(premium ? user.expirePremium : null)],
+                ["Expiry date", premium ? when(user.expirePremium) : "N/A"],
+            ],
+            ["Field", "Value"],
+        )
+        .heading("✔️ Verification and wallet", 3)
+        .pairs(
+            [
+                ["Verified", yes(verified)],
+                ["Verify expires in", longDuration(verified ? user.expireVerify : null)],
+                ["Credits", String(user.credits)],
+            ],
+            ["Field", "Value"],
+        );
 
     const second = [];
     const proofs = await getConfigValue("paymentProofLink");
     if (/^https?:\/\//.test(proofs))
         second.push(btn("Payment Proofs", "check", "success", { url: proofs }));
-
     second.push(closeBtn());
 
-    await send(message.chat.id, text, [
-        [
-            cbk("Buy Premium", "vip", "primary", "buy_premuim"),
-            cbk("Refer", "diamond", "primary", "refer_users"),
-        ],
-        second,
-    ]);
+    await sendRich(message.chat.id, doc, {
+        replyMarkup: markup([
+            [
+                cbk("Buy Premium", "vip", "primary", "buy_premuim"),
+                cbk("Refer", "diamond", "primary", "refer_users"),
+            ],
+            second,
+        ]),
+    });
 }
 
 // /approvepayment <user_id> <plan>: same effect as the Approve button.

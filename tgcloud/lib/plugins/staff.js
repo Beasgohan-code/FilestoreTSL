@@ -13,6 +13,8 @@ import {
     parseChannelId,
 } from "../helper/commandArgs.js";
 import { topHolders, creditTotals } from "../helper/credits.js";
+import { createDoc } from "../helper/richDoc.js";
+import { sendRich } from "../helper/richSend.js";
 
 const MAX_FORWARD = 50; // every copy is one API call, so keep a run short
 const MAX_CREDITS = 10_000_000;
@@ -101,16 +103,20 @@ async function usageStats(message) {
         Database.allUploaders(),
         Database.allChannels(),
     ]);
-    await reply(
-        message,
-        `<b>📊 Bot usage</b>\n{LINE}\n` +
-            `<blockquote><b>Users</b> ➜ <code>${total}</code>\n` +
-            `<b>Premium</b> ➜ <code>${premium.length}</code>\n` +
-            `<b>Admins</b> ➜ <code>${admins.length}</code>\n` +
-            `<b>Uploaders</b> ➜ <code>${uploaders.length}</code>\n` +
-            `<b>Channels</b> ➜ <code>${channels.length}</code></blockquote>\n` +
-            `<i>Serverless runtime doesn't expose CPU or RAM counters.</i>`,
-    );
+    const doc = createDoc()
+        .heading("📊 Bot usage", 2)
+        .pairs(
+            [
+                ["Users", String(total)],
+                ["Premium", String(premium.length)],
+                ["Admins", String(admins.length)],
+                ["Uploaders", String(uploaders.length)],
+                ["Channels", String(channels.length)],
+            ],
+            ["Metric", "Count"],
+        )
+        .para("The serverless runtime doesn't expose CPU or RAM counters, so this shows bot data.");
+    await sendRich(message.chat.id, doc);
 }
 
 // ------------------------------------------------------------ auto-batch switch
@@ -173,23 +179,32 @@ async function adjustCredits(message, command) {
 
 async function creditStats(message) {
     const t = creditTotals(await Database.allUsers());
-    await reply(
-        message,
-        `<b>📈 Credit stats</b>\n{LINE}\n<blockquote><b>Holders</b> ➜ <code>${t.holders}</code>\n` +
-            `<b>Balance in circulation</b> ➜ <code>${t.balance}</code>\n` +
-            `<b>Ever earned</b> ➜ <code>${t.earned}</code>\n` +
-            `<b>Spent</b> ➜ <code>${t.spent}</code></blockquote>`,
-    );
+    const doc = createDoc()
+        .heading("📈 Credit stats", 2)
+        .pairs(
+            [
+                ["Holders", String(t.holders)],
+                ["Balance in circulation", String(t.balance)],
+                ["Ever earned", String(t.earned)],
+                ["Spent", String(t.spent)],
+            ],
+            ["Metric", "Count"],
+        );
+    await sendRich(message.chat.id, doc);
 }
 
 async function listCredits(message) {
     const top = topHolders(await Database.allUsers(), 10);
-    const lines = top.map((u, i) => `<b>${i + 1}.</b> <code>${u.id}</code> ➜ ${u.credits}`);
-    await reply(
-        message,
-        `<b>🏆 Top credit holders</b>\n{LINE}\n` +
-            (lines.join("\n") || "<i>No one has credits yet.</i>"),
-    );
+    const doc = createDoc().heading("🏆 Top credit holders", 2);
+    if (top.length) {
+        doc.pairs(
+            top.map((u, i) => [`${i + 1}. ${u.id}`, String(u.credits)]),
+            ["User ID", "Credits"],
+        );
+    } else {
+        doc.para("No one has credits yet.");
+    }
+    await sendRich(message.chat.id, doc);
 }
 
 // ------------------------------------------------------------ auto-forward

@@ -164,3 +164,17 @@ Bot API research: the Bot API changelog up to 10.5 (Nov–Dec 2026).
 - **Bot API 10.5 (`getMe` returns `BotFullInfo`).** Every `getMe` call reads only `id`, `username` and
   `first_name`, which `BotFullInfo` keeps. No code reads the fields that 10.5 removed from `User`, so
   nothing needed changing.
+
+## Round 10: rich UI
+
+- **Rich messages (Bot API 10.1+).** `lib/helper/richDoc.js` builds one document as rich HTML
+  (`sendRichMessage`) and as classic HTML from the same calls. `lib/helper/richSend.js` sends the rich
+  version and falls back to classic when it fails or is over 32768 characters.
+- **Converted to rich:** `/credits`, `/referral`, `/help`, `/info` (and `/mypremium`, `/checkpremium`),
+  `/usage`, `/creditstats`, `/listcredits`.
+- **Kept classic on purpose:** panels that edit in place (settings, security, payment and plan screens).
+  The reference notes that rich edits can lose custom emoji, and those panels rely on them.
+- Buttons stay as inline keyboards. Rich button syntax (`<tg-button>`, `RichMessageButton`) is not used
+  yet, because the exact field names are not confirmed.
+- Tests: `tests/richDoc.test.mjs` (pure) and `tests/richSend.flow.test.mjs` (rich, fallback, too long).
+  Nothing has been sent to a live Telegram client.
