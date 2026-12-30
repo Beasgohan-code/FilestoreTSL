@@ -79,7 +79,7 @@ function listView(policy, list, requested) {
     const view = pageOf(list, requested);
     const lines = view.items.map(
         (o, i) =>
-            `<b>${view.page * 8 + i + 1}.</b> <code>${esc(o.userId)}</code> — ` +
+            `<b>${view.page * PAGE_SIZE + i + 1}.</b> <code>${esc(o.userId)}</code> — ` +
             `${o.attempts} attempt(s)${o.blocked ? " 🔒 blocked" : ""}`,
     );
     const text =
