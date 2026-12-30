@@ -97,3 +97,12 @@ Bot API research: the Bot API changelog up to 10.5 (Nov–Dec 2026).
 - Pure rules in `lib/helper/tokenPolicy.js`, tested in `tests/tokenPolicy.test.mjs`.
   The wiring in `tokenSystem` is not covered by an end-to-end test yet, because it
   needs a fake database.
+
+## Round 5: Mini App account page
+
+- **Invite & earn card**: shows the referral link, a Copy button and a Share button
+  (opens the Telegram share sheet). Shows the referral count and the credit reward.
+  The link comes from the server (`referral.link`), not from the client.
+- **Wallet card**: credits, plus a usage bar (used out of total).
+- The `me` endpoint returns two new fields, `referral` and `wallet`. Existing fields are unchanged.
+- Mini App behaviour is tested in `tests/miniapp.flow.test.mjs` with jsdom (`npm test`).

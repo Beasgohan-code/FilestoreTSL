@@ -1,0 +1,116 @@
+// Renders miniapp/index.html in jsdom with a fake Telegram WebApp object.
+// Run with: npm test
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { JSDOM } from "jsdom";
+
+const html = readFileSync(fileURLToPath(new URL("../miniapp/index.html", import.meta.url)), "utf8");
+const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+
+const REPLIES = {
+    me: {
+        info: { userId: 42, username: "alice", Credits: 5, Created: "2020" },
+        profile: { name: "Alice A", username: "alice", id: 42 },
+        isStaff: true,
+        wallet: { credits: 5, used: 3, total: 10, free: 0 },
+        referral: { link: "https://t.me/testbot?start=ref_42", count: 2, reward: 5 },
+    },
+    settings: {
+        items: [
+            { key: "shortenerMode", label: "Shortener Mode", type: "text", value: "credit" },
+            { key: "freeCredits", label: "Free Credits", type: "text", value: "3" },
+            { key: "autoBatch", label: "Auto Batch", type: "bool", value: true },
+        ],
+    },
+};
+
+const wait = (ms = 30) => new Promise((r) => setTimeout(r, ms));
+
+function boot() {
+    const dom = new JSDOM(
+        `<!doctype html><html><body><header><h1 id="title"></h1><nav id="nav"></nav></header><main id="main"></main></body></html>`,
+        { runScripts: "outside-only", url: "https://app.example/" },
+    );
+    const w = dom.window;
+    const state = { back: 0, backHidden: 0, calls: [], theme: null, opened: [] };
+    w.Telegram = {
+        WebApp: {
+            initDataUnsafe: {},
+            ready() {},
+            expand() {},
+            setHeaderColor() {},
+            setBackgroundColor() {},
+            onEvent(name, cb) { if (name === "themeChanged") state.theme = cb; },
+            openTelegramLink(url) { state.opened.push(url); },
+            BackButton: {
+                onClick() {},
+                show() { state.back++; },
+                hide() { state.backHidden++; },
+            },
+            HapticFeedback: { notificationOccurred() {} },
+            Serverless: {
+                call(name, input, cb) {
+                    state.calls.push(name);
+                    setTimeout(() => cb(null, REPLIES[name]), 0);
+                },
+            },
+        },
+    };
+    w.navigator.clipboard = { writeText: async () => {} };
+    w.eval(script.replace('"use strict";', ""));
+    return { w, doc: w.document, state };
+}
+
+test("account page shows profile, wallet and invite cards without raw HTML", async () => {
+    const { doc } = boot();
+    await wait();
+    const text = doc.getElementById("main").textContent;
+    assert.match(text, /Alice A/);
+    assert.match(text, /Wallet/);
+    assert.match(text, /3 of 10 used/);
+    assert.match(text, /Invite & earn/);
+    assert.match(text, /https:\/\/t\.me\/testbot\?start=ref_42/);
+    assert.match(text, /2 friends joined/);
+    assert.doesNotMatch(doc.body.innerHTML, /&#\d+;/);
+});
+
+test("home screen hides the Back button; settings shows it", async () => {
+    const { doc, state } = boot();
+    await wait();
+    assert.ok(state.backHidden >= 1);
+    const settingsBtn = [...doc.querySelectorAll("#nav button")].find((b) => b.textContent === "Settings");
+    settingsBtn.click();
+    await wait();
+    assert.ok(state.back >= 1);
+});
+
+test("settings search filters cards by label", async () => {
+    const { doc } = boot();
+    await wait();
+    [...doc.querySelectorAll("#nav button")].find((b) => b.textContent === "Settings").click();
+    await wait();
+    const search = doc.querySelector("input[type=search]");
+    search.value = "credit";
+    search.dispatchEvent(new doc.defaultView.Event("input"));
+    const visible = [...doc.querySelectorAll("section.card")]
+        .filter((c) => !c.hidden)
+        .map((c) => c.querySelector("label").textContent);
+    assert.deepEqual(visible, ["Free Credits"]);
+});
+
+test("theme changes are subscribed", async () => {
+    const { state } = boot();
+    await wait();
+    assert.equal(typeof state.theme, "function");
+});
+
+test("share button opens only a t.me share URL", async () => {
+    const { doc, state } = boot();
+    await wait();
+    [...doc.querySelectorAll("button")].find((b) => b.textContent === "Share").click();
+    assert.equal(state.opened.length, 1);
+    assert.ok(state.opened[0].startsWith("https://t.me/share/url?url="));
+    assert.ok(state.opened[0].includes(encodeURIComponent("https://t.me/testbot?start=ref_42")));
+});

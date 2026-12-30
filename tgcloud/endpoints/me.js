@@ -2,7 +2,8 @@ import { EndpointError } from "sdk";
 import { caller } from "../lib/webAuth.js";
 import { Database } from "../lib/database.js";
 import { accountSummary } from "../lib/helper/accountAge.js";
-import { OWNER_ID } from "../lib/env.js";
+import { OWNER_ID, getBotUsername } from "../lib/env.js";
+import { getConfigValue } from "../lib/config.js";
 import { localTime } from "../lib/helper/timezone.js";
 
 export const esc = (val) =>
@@ -118,8 +119,23 @@ export default async function (input, ctx) {
         user.photoUrl ?? user.photo_url ?? row.photoUrl ?? row.photo_url,
     );
 
+    const botUsername = await getBotUsername();
+    const referReward = Number(await getConfigValue("referCredits")) || 0;
+
     return {
         isStaff: Boolean(isStaff),
+        // Shareable invite link. Telegram delivers the referral via /start ref_<id>.
+        referral: {
+            link: `https://t.me/${botUsername}?start=ref_${user.id}`,
+            count: Number(refers) || 0,
+            reward: referReward,
+        },
+        wallet: {
+            credits: Number(row.credits) || 0,
+            used: Number(row.usedCredits) || 0,
+            total: Number(row.totalCredits) || 0,
+            free: Number(row.freeCredits) || 0,
+        },
         profile: {
             id: user.id,
             name,

@@ -57,6 +57,7 @@
   .status{color:var(--hint);margin-top:8px;min-height:1.4em}
   .error{background:var(--card);border-left:4px solid var(--danger);border-radius:var(--radius);padding:14px}
   progress{width:100%;height:10px;accent-color:var(--btn)}
+  .ref-link{display:block;padding:10px;border-radius:10px;background:var(--bg);word-break:break-all;font-size:13px}
   .search{margin-bottom:12px;padding:11px 14px;border-radius:999px;font:inherit;border:1px solid var(--hint);background:var(--card);color:var(--text);width:100%}
   .card[hidden]{display:none}
   video,audio,img{max-width:100%;width:100%;border-radius:var(--radius);display:block}
@@ -280,6 +281,56 @@ const PROFILE_KEYS = new Set([
   "name", "fullname", "firstname", "lastname", "photo", "photourl", "pfp", "avatar", "avatarurl",
 ]);
 
+// Wallet and invite cards. Values go in via textContent only; the invite link is
+// opened only when it points at t.me.
+function renderExtras(result) {
+  const wallet = result?.wallet;
+  if (wallet && typeof wallet === "object") {
+    el("h3", "Wallet").className = "section-title";
+    const card = el("section"); card.className = "card";
+    el("span", "Credits", card).className = "label";
+    el("span", String(Number(wallet.credits) || 0), card).className = "value";
+    const total = Number(wallet.total) || 0;
+    const used = Number(wallet.used) || 0;
+    if (total > 0) {
+      const pct = Math.min(100, Math.round((used / total) * 100));
+      const bar = el("progress", undefined, card);
+      bar.max = 100; bar.value = pct;
+      bar.setAttribute("aria-label", used + " of " + total + " used");
+      el("p", used + " of " + total + " used", card).className = "status";
+    }
+  }
+  const ref = result?.referral;
+  if (ref && typeof ref.link === "string" && /^https:\/\/t\.me\//.test(ref.link)) {
+    el("h3", "Invite & earn").className = "section-title";
+    const card = el("section"); card.className = "card";
+    el("p", ref.reward
+      ? "Earn " + ref.reward + " credits for every friend who starts the bot with your link."
+      : "Share your invite link with friends.", card);
+    const code = el("code", ref.link, card);
+    code.className = "ref-link";
+    const row = el("div", undefined, card); row.className = "row"; row.style.marginTop = "10px";
+    const copy = el("button", "Copy link", row); copy.className = "secondary";
+    copy.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(ref.link);
+        copy.textContent = "Copied \u2713";
+        try { tg.HapticFeedback?.notificationOccurred("success"); } catch {}
+      } catch {
+        copy.textContent = "Copy failed";
+      }
+      setTimeout(() => { copy.textContent = "Copy link"; }, 1600);
+    };
+    const share = el("button", "Share", row);
+    share.onclick = () => {
+      const url = "https://t.me/share/url?url=" + encodeURIComponent(ref.link) +
+        "&text=" + encodeURIComponent("Join me here");
+      try { tg.openTelegramLink(url); } catch {}
+    };
+    const count = Number(ref.count) || 0;
+    el("p", count + (count === 1 ? " friend" : " friends") + " joined", card).className = "status";
+  }
+}
 async function account() {
   const seq = nextView();
   setBack(null);
@@ -357,6 +408,7 @@ async function account() {
     };
   }
 
+  renderExtras(result);
   // --- Grouped info cards, matching the bot's User Info layout ---
   const entries = Object.entries(info)
     .filter(([label]) => !PROFILE_KEYS.has(normKey(label)));
