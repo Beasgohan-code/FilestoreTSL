@@ -179,7 +179,18 @@ Bot API research: the Bot API changelog up to 10.5 (Nov–Dec 2026).
 - Tests: `tests/richDoc.test.mjs` (pure) and `tests/richSend.flow.test.mjs` (rich, fallback, too long).
   Nothing has been sent to a live Telegram client.
 
-## Round 11: small caps everywhere
+## Round 9: rich messages (Bot API 10.1 to 10.3)
+
+- `lib/helper/richDoc.js` builds one document (`createDoc`) that renders as both rich HTML and classic
+  HTML. Limit 32768 characters.
+- `lib/helper/richSend.js` (`sendRich`) sends `sendRichMessage` first and falls back to classic
+  `sendMessage` on any non-flood error or an oversized document. Flood limits still throw.
+- Rich output: `/wallet`, `/referral`, `/help`, `/info`, `/usage`, `/creditstats`, `/listcredits`.
+- Panels that edit in place stay classic. Rich edits can lose custom emoji.
+- Caveat: button syntax for rich messages is not verified against a live API. Buttons stay on
+  `reply_markup`. Tests use the fake SDK only.
+
+## Round 10: small caps everywhere
 
 - **Fixed `trSmallCaps`.** It used to change every letter outside `{}` and `<>`, which broke HTML
   entities (`&amp;` became `&ᴀᴍᴘ;`), links and IDs inside `<code>`, `@mentions`, `/commands` and bare
