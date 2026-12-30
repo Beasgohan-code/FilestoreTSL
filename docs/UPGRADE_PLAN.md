@@ -80,7 +80,20 @@ Bot API research: the Bot API changelog up to 10.5 (Nov–Dec 2026).
 | Broadcast | Already present |
 | Small-caps / fancy fonts | Already present (`/style`) |
 | Group replies | Done (round 3) |
-| Token-based access links and bypass limits | Not yet |
+| Token-based access links and bypass limits | Done (round 4): expiry, invalid-attempt block, bypass log |
 | Credit packages (per-package price list) | Not yet, check overlap with premium |
 | Security panel (bypass logs) | Not yet |
 | Route, about/others commands | Not yet |
+
+## Round 4: shortener bypass protection
+
+- **Token expiry** (`tokenExpiryMinutes`, default 0 = never). An expired link is
+  deleted and the user gets a message to start again.
+- **Invalid-attempt limit** (`tokenMaxInvalid`, default 5, 0 = off). Invalid,
+  reused or someone else's tokens count as attempts, and so do "too fast" returns.
+  After the limit, the user is blocked for `tokenBlockHours` (default 24).
+  The counter lives in `kv` with a TTL, so it resets by itself.
+- **Bypass log**: each attempt is posted to the log channel with the reason and the count.
+- Pure rules in `lib/helper/tokenPolicy.js`, tested in `tests/tokenPolicy.test.mjs`.
+  The wiring in `tokenSystem` is not covered by an end-to-end test yet, because it
+  needs a fake database.

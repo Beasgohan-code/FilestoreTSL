@@ -54,6 +54,22 @@ export const DEFAULTS = {
         "Send the minimum number of files in an auto batch (2–100).",
     ),
 
+    tokenExpiryMinutes: item(
+        "Token Expiry Minutes",
+        0,
+        "Send how many minutes a shortener link stays valid (0 = never expires).",
+    ),
+    tokenMaxInvalid: item(
+        "Max Invalid Token Attempts",
+        5,
+        "Send how many invalid or too-fast token attempts a user gets before a block (0 = no limit).",
+    ),
+    tokenBlockHours: item(
+        "Token Block Hours",
+        24,
+        "Send how many hours a user stays blocked after too many invalid attempts (1–720).",
+    ),
+
     autoDelete: item("Auto Delete Mode", false),
     autoDeleteBtn: item("Get File Again Button", true),
 

@@ -1,4 +1,4 @@
-import { fetch, api } from "sdk";
+import { fetch, api, kv } from "sdk";
 import { button, markup } from "../keyboard.js";
 import { getEmojiId, changeFormat } from "./emoji.js";
 import { getConfigValue, trSmallCaps } from "../config.js";
@@ -13,6 +13,12 @@ import {
     SHORNTER_MSG_FORMAT,
 } from "../messages.js";
 import { simpleEncode } from "./crypto.js";
+import {
+    failureKey,
+    isBlocked,
+    isTokenExpired,
+    normalizePolicy,
+} from "./tokenPolicy.js";
 
 const BYPASS_WINDOW_MS = 70_000;
 
@@ -29,6 +35,13 @@ const TXT_TOKEN_INVALID = styled(
 const TXT_TOKEN_NOT_YOURS = styled(
     "<b><i>{TG:lock|🔒} This token is not for you!</i></b>",
 );
+const TXT_TOKEN_EXPIRED = styled(
+    "<b><i>{TG:time|⏳} This link has expired. Start again to get a new one.</i></b>",
+);
+const txtTokenBlocked = (hours) =>
+    styled(
+        `<b><i>{TG:lock|🔒} Too many invalid attempts. Try again in ${hours} hour(s).</i></b>`,
+    );
 
 const esc = (v) =>
     String(v ?? "")
@@ -163,6 +176,48 @@ async function sendShortenerMsg(message, shortLink, didBypass = false) {
 }
 
 // ---------------------------------------------------------------------------
+// Bypass protection
+// ---------------------------------------------------------------------------
+async function tokenPolicy() {
+    return normalizePolicy({
+        expiryMinutes: await getConfigValue("tokenExpiryMinutes"),
+        maxInvalid: await getConfigValue("tokenMaxInvalid"),
+        blockHours: await getConfigValue("tokenBlockHours"),
+    });
+}
+
+// Counts an invalid or too-fast token attempt. Returns the new count.
+async function recordBypassAttempt(message, reason, policy) {
+    if (!policy.maxInvalid) return 0;
+    const count = await kv.incr(failureKey(message.from.id), 1, {
+        ttl: policy.blockHours * 3600,
+    });
+
+    const logChannel = await getConfigValue("logChannel");
+    if (logChannel) {
+        const user = message.from;
+        await api
+            .sendMessage({
+                chat_id: logChannel,
+                parse_mode: "HTML",
+                link_preview_options: { is_disabled: true },
+                text:
+                    `<b>Bypass attempt</b>\n` +
+                    `<b>Reason:</b> ${esc(reason)}\n` +
+                    `<b>User:</b> <a href="tg://user?id=${user.id}">${esc(user.first_name)}</a> <code>${user.id}</code>\n` +
+                    `<b>Attempts:</b> ${count}/${policy.maxInvalid}`,
+            })
+            .catch(() => {});
+    }
+    return count;
+}
+
+async function isUserBlocked(userId, policy) {
+    const failures = Number(await kv.get(failureKey(userId))) || 0;
+    return isBlocked(failures, policy.maxInvalid);
+}
+
+// ---------------------------------------------------------------------------
 // Token lifecycle
 // ---------------------------------------------------------------------------
 async function issueToken(userId, referLink, timeUse = 0) {
@@ -199,20 +254,37 @@ export async function createToken(message, decoded) {
 // Returns the refer payload when files should be sent now (keep tempMsg then).
 // Returns null when this function has already answered the user.
 export async function tokenSystem(message, decoded, tempMsg) {
+    const policy = await tokenPolicy();
+    const userId = message.from.id;
+
+    if (await isUserBlocked(userId, policy)) {
+        await editText(tempMsg, txtTokenBlocked(policy.blockHours));
+        return null;
+    }
+
     const [, tokenId] = pySplit(decoded, ":", 1);
     const tokenData = tokenId ? await Database.getToken(tokenId) : null;
 
     if (!tokenData) {
+        await recordBypassAttempt(message, "invalid or reused token", policy);
         await editText(tempMsg, TXT_TOKEN_INVALID);
         return null;
     }
-    if (tokenData.userId !== message.from.id) {
+    if (tokenData.userId !== userId) {
+        await recordBypassAttempt(message, "token belongs to another user", policy);
         await editText(tempMsg, TXT_TOKEN_NOT_YOURS);
         return null;
     }
 
     const createdAt = tokenData.createdAt?.getTime() ?? 0;
+    if (isTokenExpired(createdAt, Date.now(), policy.expiryMinutes)) {
+        await Database.deleteToken(tokenData.tokenId);
+        await editText(tempMsg, TXT_TOKEN_EXPIRED);
+        return null;
+    }
+
     if (Date.now() - createdAt < BYPASS_WINDOW_MS) {
+        await recordBypassAttempt(message, "token used too fast", policy);
         await refreshToken(message, tokenData, true);
         await deleteMsg(tempMsg);
         return null;
