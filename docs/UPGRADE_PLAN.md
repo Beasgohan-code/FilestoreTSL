@@ -205,3 +205,18 @@ Bot API research: the Bot API changelog up to 10.5 (Nov–Dec 2026).
   The text itself is unchanged, so the page's labels and tests still match.
 - The remaining English in messages that the wrapper doesn't cover (plain text with no `parse_mode`)
   is deliberately left alone, so nothing that the user typed is changed.
+
+## Round 11: Mini App redesign and credit activity
+
+- **Bottom tabs.** Home, Activity, and Settings (staff only). The media player hides them.
+- **Home.** Gradient hero, stats strip (credits count up, friends, plan), wallet card with a usage ring,
+  invite card (copy and share), then the grouped account cards as before.
+- **Activity.** New tab with the last 30 days of credit movements: downloads, referrals, shortener
+  rewards, pack purchases, daily credits, refunds, staff changes. Newest first, in IST.
+  Stored as one `kv` entry per movement (`led:<id>:<time>`, 30-day TTL, the SDK maximum), so writes
+  never race. A failed log write never blocks the action it describes.
+- **Settings.** Live "N of M settings" count while searching. Toast on save.
+- **Safety unchanged.** Every value still goes in as text, with no `innerHTML`. Activity labels are
+  mapped server-side from known kinds, so stored text can't inject markup.
+- **Not done.** Bypass and shortener statistics (Awakener `bypass_stats`, `shortener_stats`) and
+  custom reply texts (`reply_txt`). Still open.

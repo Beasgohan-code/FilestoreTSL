@@ -102,7 +102,7 @@ async function registerUser(message) {
         await Database.addRefer(referrerId);
         const reward = await getConfigValue("referCredits");
         if (reward > 0) {
-            await Database.addCredits(referrerId, reward);
+            await Database.addCredits(referrerId, reward, "referral");
             await api
                 .sendMessage({
                     chat_id: referrerId,

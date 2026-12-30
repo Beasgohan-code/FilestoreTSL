@@ -119,6 +119,7 @@ export default async function (input, ctx) {
         user.photoUrl ?? user.photo_url ?? row.photoUrl ?? row.photo_url,
     );
 
+    const history = await Database.getLedger(user.id, 10).catch(() => []);
     const botUsername = await getBotUsername();
     const referReward = Number(await getConfigValue("referCredits")) || 0;
 
@@ -130,6 +131,8 @@ export default async function (input, ctx) {
             count: Number(refers) || 0,
             reward: referReward,
         },
+        // newest first; only plain fields, rendered as text in the Mini App
+        history,
         wallet: {
             credits: Number(row.credits) || 0,
             used: Number(row.usedCredits) || 0,

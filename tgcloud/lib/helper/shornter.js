@@ -306,7 +306,7 @@ export async function tokenSystem(message, decoded, tempMsg) {
 
     if (mode === "credit") {
         const credits = (await getConfigValue("shortenerCredits")) || 3;
-        await Database.addCredits(message.from.id, credits);
+        await Database.addCredits(message.from.id, credits, "verify");
         reward = `{TG:gift|🎁} You received ${credits} credits for completing the shortener link!`;
     } else if (mode === "time") {
         const seconds = (await getConfigValue("shortenerTimeLimit")) || 3600;

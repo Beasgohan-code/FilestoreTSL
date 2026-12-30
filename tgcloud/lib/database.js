@@ -3,6 +3,11 @@ import { eq, gt, gte, and, sql } from "sdk/db";
 import { users, tokens, channels } from "../schema.js";
 
 import { randomToken } from "./helper/crypto.js";
+import { recordLedger, readLedger } from "./helper/ledger.js";
+
+// Activity log writes must never break the action they describe.
+const logged = (userId, kind, amount) =>
+    recordLedger(userId, kind, amount).catch(() => false);
 
 const updateUser = (userId, values) =>
     db.update(users).set(values).where(eq(users.id, userId)).run();
@@ -106,7 +111,7 @@ export class Database {
     }
 
     // ---------- Credits and refers ----------
-    static async addCredits(userId, amount) {
+    static async addCredits(userId, amount, kind = "credit") {
         const empty = sql`${users.credits} <= 0`;
         await updateUser(userId, {
             credits: sql`${users.credits} + ${amount}`,
@@ -114,6 +119,7 @@ export class Database {
             usedCredits: sql`CASE WHEN ${empty} THEN 0 ELSE ${users.usedCredits} END`,
             freeCredits: sql`CASE WHEN ${empty} THEN 0 ELSE ${users.freeCredits} END`,
         });
+        await logged(userId, kind, amount);
     }
 
     static async setCredits(userId, amount) {
@@ -122,6 +128,7 @@ export class Database {
             credits: amount,
             totalCredits: sql`MAX(${users.totalCredits}, ${amount})`,
         });
+        await logged(userId, "set", amount);
     }
 
     // never goes below zero
@@ -130,11 +137,12 @@ export class Database {
         await updateUser(userId, {
             credits: sql`CASE WHEN ${users.credits} - ${amount} < 0 THEN 0 ELSE ${users.credits} - ${amount} END`,
         });
+        await logged(userId, "debit", amount);
     }
 
     // only fills an empty balance, so it can't be paid twice
     static async giveRotatingCredits(userId, amount) {
-        await db
+        const result = await db
             .update(users)
             .set({
                 credits: amount,
@@ -145,6 +153,7 @@ export class Database {
             })
             .where(and(eq(users.id, userId), eq(users.credits, 0)))
             .run();
+        if (result.rowsAffected > 0) await logged(userId, "rotating", amount);
     }
 
     static async refundCredit(userId) {
@@ -152,6 +161,7 @@ export class Database {
             credits: sql`${users.credits} + 1`,
             usedCredits: sql`${users.usedCredits} - 1`,
         });
+        await logged(userId, "refund", 1);
     }
 
     static async getCredits(userId) {
@@ -171,7 +181,14 @@ export class Database {
             })
             .where(and(eq(users.id, userId), gte(users.credits, amount)))
             .run();
-        return result.rowsAffected > 0;
+        const spent = result.rowsAffected > 0;
+        if (spent) await logged(userId, "spend", amount);
+        return spent;
+    }
+
+    // newest first, last 30 days
+    static async getLedger(userId, limit = 10) {
+        return readLedger(userId, limit);
     }
 
     static async addRefer(userId) {

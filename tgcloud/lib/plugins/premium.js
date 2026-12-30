@@ -274,7 +274,7 @@ async function creditsView() {
 }
 
 async function grantCredits(userId, amount, label) {
-    await Database.addCredits(userId, amount);
+    await Database.addCredits(userId, amount, "pack");
     const { credits } = await Database.getUser(userId);
     const told = await tryNotify(
         userId,

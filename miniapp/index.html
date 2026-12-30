@@ -8,103 +8,165 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
   :root{
-    --bg:var(--tg-theme-bg-color,#fff);
+    --bg:var(--tg-theme-bg-color,#f4f5f8);
     --text:var(--tg-theme-text-color,#111);
     --hint:var(--tg-theme-hint-color,#707579);
-    --card:var(--tg-theme-secondary-bg-color,#f2f2f5);
+    --card:var(--tg-theme-secondary-bg-color,#fff);
     --btn:var(--tg-theme-button-color,#2481cc);
     --btn-text:var(--tg-theme-button-text-color,#fff);
-    --danger:#e53935;
-    --radius:14px;
+    --danger:#e5484d;
+    --ok:#30a46c;
+    --gold-a:#f6c453;--gold-b:#ffdf8e;
+    --radius:18px;
+    --shadow:0 1px 2px rgb(0 0 0/.06),0 8px 24px rgb(0 0 0/.08);
+    --glass:color-mix(in srgb,var(--card) 82%,transparent);
   }
   *{box-sizing:border-box}
-  /* words are set in small caps; code, links, inputs and data stay as written */
+  /* words are set in small caps; code, inputs and data stay as written */
   body{
     font-variant-caps:all-small-caps;
-    margin:0;
-    padding:calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
+    margin:0;min-height:100vh;
+    padding:calc(14px + env(safe-area-inset-top)) 14px calc(108px + env(safe-area-inset-bottom));
     font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
     background:var(--bg);color:var(--text);
     -webkit-tap-highlight-color:transparent;
   }
   code,pre,kbd,samp,input,textarea,.ref-link,.raw,[data-raw]{font-variant-caps:normal}
-  header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
-  h1{font-size:20px;margin:0}
-  nav{display:flex;gap:8px;flex-wrap:wrap}
+  h1{font-size:22px;margin:0;letter-spacing:-.01em}
+  .top{display:flex;align-items:center;justify-content:space-between;margin:0 4px 12px}
+  h2,h3{margin:0}
   .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-  .card{background:var(--card);border-radius:var(--radius);padding:14px;overflow-wrap:anywhere}
-  .label{display:block;color:var(--hint);font-size:12px;text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
-  .value{font-weight:600}
+  .card{background:var(--card);border-radius:var(--radius);padding:15px;box-shadow:var(--shadow);overflow-wrap:anywhere;transition:transform .15s}
+  .card[hidden]{display:none}
+  .label{display:block;color:var(--hint);font-size:12px;letter-spacing:.04em;margin-bottom:4px}
+  .value{font-weight:650}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .status{color:var(--hint);margin-top:8px;min-height:1.4em}
+  .section-title{font-size:14px;letter-spacing:.02em;margin:22px 4px 10px;color:var(--hint);font-weight:700}
   button{
-    background:var(--btn);color:var(--btn-text);border:0;border-radius:10px;
-    padding:10px 16px;font:inherit;font-weight:600;cursor:pointer;min-height:44px;
+    background:var(--btn);color:var(--btn-text);border:0;border-radius:12px;
+    padding:10px 16px;font:inherit;font-weight:650;cursor:pointer;min-height:44px;
+    transition:transform .12s,opacity .12s;
   }
-  button.secondary{background:var(--card);color:var(--text)}
-  button[aria-current="page"]{outline:2px solid var(--btn);outline-offset:2px}
+  button:active{transform:scale(.97)}
+  button.secondary{background:color-mix(in srgb,var(--btn) 14%,var(--card));color:var(--btn);}
   button:disabled{opacity:.55;cursor:wait}
-  button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--btn);outline-offset:2px}
-  label{font-weight:600;display:block;margin-bottom:6px}
+  button:focus-visible,input:focus-visible,textarea:focus-visible,[role=tab]:focus-visible{outline:2px solid var(--btn);outline-offset:2px}
+  label{font-weight:650;display:block;margin-bottom:6px}
   textarea,input[type="text"],input[type="password"]{
-    width:100%;padding:11px;border-radius:10px;font:inherit;
-    border:1px solid var(--hint);background:var(--bg);color:var(--text);
+    width:100%;padding:11px 12px;border-radius:12px;font:inherit;
+    border:1px solid color-mix(in srgb,var(--hint) 45%,transparent);background:var(--bg);color:var(--text);
   }
   textarea{min-height:84px;resize:vertical}
-  .row{display:flex;align-items:center;justify-content:space-between;gap:12px}
   .switch{position:relative;width:52px;height:32px;flex:0 0 auto}
-  .switch input{opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
-  .track{position:absolute;inset:0;border-radius:999px;background:var(--hint);pointer-events:none;transition:background .15s}
-  .track::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .15s}
-  .switch input:checked + .track{background:var(--btn)}
+  .switch input{opacity:0;width:100%;height:100%;margin:0;cursor:pointer;position:absolute;inset:0;z-index:1}
+  .track{position:absolute;inset:0;border-radius:999px;background:color-mix(in srgb,var(--hint) 60%,transparent);pointer-events:none;transition:background .2s}
+  .track::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgb(0 0 0/.25);transition:transform .2s}
+  .switch input:checked + .track{background:var(--ok)}
   .switch input:checked + .track::after{transform:translateX(20px)}
   .switch input:focus-visible + .track{outline:2px solid var(--btn);outline-offset:2px}
-  .status{color:var(--hint);margin-top:8px;min-height:1.4em}
-  .error{background:var(--card);border-left:4px solid var(--danger);border-radius:var(--radius);padding:14px}
-  progress{width:100%;height:10px;accent-color:var(--btn)}
-  .ref-link{display:block;padding:10px;border-radius:10px;background:var(--bg);word-break:break-all;font-size:13px}
-  .search{margin-bottom:12px;padding:11px 14px;border-radius:999px;font:inherit;border:1px solid var(--hint);background:var(--card);color:var(--text);width:100%}
-  .card[hidden]{display:none}
+  .error{background:var(--card);border-left:4px solid var(--danger);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow)}
+  .ref-link{display:block;padding:11px;border-radius:12px;background:var(--bg);word-break:break-all;font-size:13px;margin-top:8px}
+  .search{margin:0 0 4px;padding:12px 16px;border-radius:999px;font:inherit;border:0;background:var(--card);color:var(--text);width:100%;box-shadow:var(--shadow)}
+  .count{color:var(--hint);font-size:13px;margin:6px 6px 12px}
   video,audio,img{max-width:100%;width:100%;border-radius:var(--radius);display:block}
+
+  /* ---- hero ---- */
   .hero{
     position:relative;overflow:hidden;text-align:center;
-    padding:26px 16px 20px;margin-bottom:14px;border-radius:20px;
+    padding:30px 16px 22px;margin-bottom:14px;border-radius:24px;
     background:
-      radial-gradient(420px 180px at 50% -60px,color-mix(in srgb,var(--btn) 45%,transparent),transparent 70%),
+      radial-gradient(520px 220px at 15% -40px,color-mix(in srgb,var(--btn) 55%,transparent),transparent 70%),
+      radial-gradient(420px 200px at 95% 0,color-mix(in srgb,#e86aa8 40%,transparent),transparent 70%),
       var(--card);
+    box-shadow:var(--shadow);
   }
   .avatar-wrap{
-    width:96px;height:96px;margin:0 auto 12px;padding:3px;border-radius:50%;
-    background:conic-gradient(from 210deg,#f6c453,#e86aa8,#7b61ff,#2ea6ff,#f6c453);
+    width:100px;height:100px;margin:0 auto 12px;padding:3px;border-radius:50%;
+    background:conic-gradient(from 210deg,var(--gold-a),#e86aa8,#7b61ff,#2ea6ff,var(--gold-a));
     box-shadow:0 10px 28px rgb(0 0 0/.22);
+    animation:spin 9s linear infinite;
   }
-  .avatar{
-    width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;
-    background:var(--btn);color:var(--btn-text);
-  }
-  .avatar-fallback{
-    display:grid;place-items:center;font-size:34px;font-weight:800;letter-spacing:.02em;
-  }
-  .hero h2{margin:0;font-size:22px;line-height:1.2;overflow-wrap:anywhere}
+  .avatar-wrap > *{animation:spin 9s linear infinite reverse}
+  .avatar{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;background:var(--btn);color:var(--btn-text)}
+  .avatar-fallback{display:grid;place-items:center;font-size:34px;font-weight:800;letter-spacing:.02em;animation:none}
+  .hero h2{font-size:22px;line-height:1.2;overflow-wrap:anywhere}
   .handle{color:var(--hint);margin-top:3px;overflow-wrap:anywhere}
   .badges{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-top:12px}
-  .badge{
-    padding:5px 10px;border-radius:999px;font-size:12px;font-weight:700;
-    background:color-mix(in srgb,var(--btn) 18%,var(--card));color:var(--text);
-  }
-  .badge.gold{background:linear-gradient(135deg,#f6c453,#ffdf8e);color:#4a3200}
+  .badge{padding:5px 11px;border-radius:999px;font-size:12px;font-weight:700;background:color-mix(in srgb,var(--btn) 16%,var(--card));color:var(--text)}
+  .badge.gold{background:linear-gradient(135deg,var(--gold-a),var(--gold-b));color:#4a3200}
   .badge.danger{background:var(--danger);color:#fff}
-  .copy-id{margin-top:12px;padding:8px 13px;min-height:38px;font-size:13px}
-  .section-title{font-size:15px;margin:18px 2px 9px}
-  .skeleton{height:76px;border-radius:var(--radius);background:var(--card);animation:pulse 1.2s ease-in-out infinite}
-  @keyframes pulse{50%{opacity:.55}}
-  @media (prefers-reduced-motion:reduce){.skeleton{animation:none}.track,.track::after{transition:none}}
+  .copy-id{margin-top:12px;padding:8px 14px;min-height:38px;font-size:13px}
+
+  /* ---- stats strip ---- */
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}
+  .stat{background:var(--card);border-radius:16px;padding:12px 8px;text-align:center;box-shadow:var(--shadow)}
+  .stat b{display:block;font-size:19px;font-variant-numeric:tabular-nums}
+  .stat span{color:var(--hint);font-size:12px}
+
+  /* ---- wallet ---- */
+  .wallet{display:flex;align-items:center;gap:16px;background:linear-gradient(135deg,color-mix(in srgb,var(--btn) 88%,#000),var(--btn));color:var(--btn-text)}
+  .wallet .label{color:color-mix(in srgb,var(--btn-text) 75%,transparent)}
+  .wallet .big{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1}
+  .ring{width:76px;height:76px;flex:0 0 auto}
+  .ring circle{fill:none;stroke-width:8}
+  .ring .bg{stroke:color-mix(in srgb,var(--btn-text) 25%,transparent)}
+  .ring .fg{stroke:var(--btn-text);stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dashoffset .9s cubic-bezier(.2,.8,.2,1)}
+  .ring text{fill:var(--btn-text);font-size:14px;font-weight:800;text-anchor:middle;dominant-baseline:central}
+  .wallet .status{color:color-mix(in srgb,var(--btn-text) 80%,transparent)}
+
+  /* ---- activity ---- */
+  .feed{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  .feed li{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:16px;padding:12px 14px;box-shadow:var(--shadow)}
+  .bubble{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:18px;background:color-mix(in srgb,var(--btn) 12%,var(--card));flex:0 0 auto}
+  .feed .meta{flex:1;min-width:0}
+  .feed .when{color:var(--hint);font-size:12px}
+  .amount{font-weight:800;font-variant-numeric:tabular-nums}
+  .amount.pos{color:var(--ok)} .amount.neg{color:var(--danger)} .amount.zero{color:var(--hint)}
+  .empty{text-align:center;color:var(--hint);padding:34px 16px}
+  .empty .big-ico{font-size:40px;display:block;margin-bottom:8px}
+
+  /* ---- toast ---- */
+  #toast{
+    position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translate(-50%,16px);
+    background:var(--text);color:var(--bg);padding:10px 16px;border-radius:999px;font-weight:650;font-size:14px;
+    opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;box-shadow:0 8px 24px rgb(0 0 0/.25);z-index:5;max-width:90vw;text-align:center;
+  }
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+
+  /* ---- bottom tabs ---- */
+  #nav{
+    position:fixed;left:0;right:0;bottom:0;z-index:4;
+    display:flex;justify-content:space-around;gap:6px;
+    padding:8px 12px calc(8px + env(safe-area-inset-bottom));
+    background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    border-top:1px solid color-mix(in srgb,var(--hint) 18%,transparent);
+  }
+  #nav[hidden]{display:none}
+  #nav button{
+    flex:1;background:transparent;color:var(--hint);min-height:52px;padding:4px 6px;border-radius:14px;
+    display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:650;
+  }
+  #nav button .ico{font-size:20px;line-height:1;transition:transform .2s}
+  #nav button[aria-selected="true"]{color:var(--btn);background:color-mix(in srgb,var(--btn) 12%,transparent)}
+  #nav button[aria-selected="true"] .ico{transform:translateY(-1px) scale(1.08)}
+
+  .skeleton{height:76px;border-radius:var(--radius);background:linear-gradient(90deg,var(--card) 25%,color-mix(in srgb,var(--card) 60%,var(--bg)) 50%,var(--card) 75%);background-size:200% 100%;animation:shimmer 1.3s ease-in-out infinite}
+  @keyframes shimmer{0%{background-position:150% 0}100%{background-position:-50% 0}}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .fade-in{animation:rise .35s ease both}
+  @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){
+    .skeleton,.avatar-wrap,.avatar-wrap > *,.fade-in{animation:none}
+    .track,.track::after,.ring .fg,#toast{transition:none}
+  }
 </style>
 </head>
 <body>
-<header>
-  <h1 id="title">My account</h1>
-  <nav id="nav" aria-label="Main"></nav>
-</header>
+<header class="top"><h1 id="title"></h1></header>
 <main id="main" aria-live="polite"></main>
+<div id="toast" role="status" aria-live="polite"></div>
+<nav id="nav" role="tablist" aria-label="Main" hidden></nav>
 
 <script>
 "use strict";
@@ -121,7 +183,7 @@ const applyChrome = () => {
 applyChrome();
 // Follow the user's Telegram theme changes live (light/dark, custom palettes)
 try { tg.onEvent("themeChanged", applyChrome); } catch {}
-// Native Back button: shown on sub-screens (media, settings), hidden on the home screen.
+// Native Back button: shown on sub-screens, hidden on the home tab.
 let backHandler = null;
 try { tg.BackButton.onClick(() => { if (backHandler) backHandler(); }); } catch {}
 function setBack(handler) {
@@ -132,6 +194,12 @@ function setBack(handler) {
 const main = document.getElementById("main");
 const nav = document.getElementById("nav");
 const title = document.getElementById("title");
+const toastEl = document.getElementById("toast");
+const reduceMotion = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+// Some embedded webviews lack rAF; a timer keeps the animation working there.
+const raf = (cb) => (typeof requestAnimationFrame === "function"
+  ? requestAnimationFrame(cb)
+  : setTimeout(() => cb(Date.now()), 16));
 
 // --- Safety limits (client-side guardrails; the server must enforce its own) ---
 const MAX_MEDIA_BYTES = 100 * 1024 * 1024; // 100 MB in memory, hard stop
@@ -151,6 +219,29 @@ const el = (tag, text, parent = main) => {
   if (text !== undefined) node.textContent = text;
   return node;
 };
+const haptic = (kind) => { try { tg.HapticFeedback?.notificationOccurred(kind); } catch {} };
+
+let toastTimer = null;
+function toast(message) {
+  toastEl.textContent = message;
+  toastEl.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove("show"), 1700);
+}
+
+// Animates a number from 0 to its value. Reduced motion skips straight to it.
+function countUp(node, to) {
+  const target = Math.max(0, Math.trunc(Number(to) || 0));
+  if (reduceMotion || target === 0) { node.textContent = String(target); return; }
+  const start = Date.now();
+  const step = () => {
+    const t = Math.min(1, (Date.now() - start) / 700);
+    const eased = 1 - Math.pow(1 - t, 3);
+    node.textContent = String(Math.round(target * eased));
+    if (t < 1) raf(step);
+  };
+  raf(step);
+}
 
 // Serverless call with timeout. Errors are normalized: never echo raw server
 // errors (stack traces, SQL, paths) into the UI.
@@ -198,21 +289,33 @@ const guard = (task) => Promise.resolve()
   .then(task)
   .catch(() => showError("Something went wrong. Try again.", task));
 
-function setNav(isStaff, current) {
+// ---- tabs (bottom bar). Hidden on the media player.
+const TABS = [
+  { id: "home", label: "Home", icon: "🏠", run: () => account() },
+  { id: "activity", label: "Activity", icon: "📜", run: () => activity() },
+  { id: "settings", label: "Settings", icon: "⚙️", staff: true, run: () => settings() },
+];
+let currentTab = "home";
+function showTabs(on, isStaff = false) {
+  nav.hidden = !on;
+  if (!on) return;
   nav.textContent = "";
-  const accountBtn = el("button", "My account", nav);
-  accountBtn.className = current === "account" ? "" : "secondary";
-  if (current === "account") accountBtn.setAttribute("aria-current", "page");
-  accountBtn.onclick = () => guard(account);
-
-  // Hiding this button is only UX. The server MUST re-check staff rights
-  // on every "settings" call — never trust isStaff from the client.
-  if (isStaff) {
-    const settingsBtn = el("button", "Settings", nav);
-    settingsBtn.className = current === "settings" ? "" : "secondary";
-    if (current === "settings") settingsBtn.setAttribute("aria-current", "page");
-    settingsBtn.onclick = () => guard(settings);
+  for (const tab of TABS) {
+    if (tab.staff && !isStaff) continue;
+    const b = el("button", undefined, nav);
+    b.setAttribute("role", "tab");
+    b.dataset.tab = tab.id;
+    b.setAttribute("aria-selected", String(tab.id === currentTab));
+    el("span", tab.icon, b).className = "ico";
+    el("span", tab.label, b);
+    b.onclick = () => { currentTab = tab.id; guard(tab.run); };
   }
+}
+// Hiding the Settings tab is only UX. The server MUST re-check staff rights
+// on every "settings" call. Never trust isStaff from the client.
+function selectTab(id, isStaff) {
+  currentTab = id;
+  showTabs(true, isStaff);
 }
 
 const normKey = (key) => String(key).toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -253,6 +356,14 @@ function safePhotoUrl(value) {
   }
 }
 
+const IST = { timeZone: "Asia/Kolkata", hour12: false };
+function formatWhen(ms) {
+  const date = new Date(ms);
+  return new Intl.DateTimeFormat("en-GB", {
+    ...IST, day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit",
+  }).format(date) + " IST";
+}
+
 function formatValue(label, value) {
   const key = normKey(label);
   if (["premium", "verified", "expirydate", "verifyexpirydate"].includes(key)) {
@@ -260,9 +371,7 @@ function formatValue(label, value) {
     if (ts > 0) {
       const date = new Date(ts > 1e12 ? ts : ts * 1000);
       const formatted = new Intl.DateTimeFormat("en-GB", {
-        timeZone: "Asia/Kolkata", // India time, UTC+5:30 (matches the bot's localTime)
-        day: "2-digit", month: "2-digit", year: "numeric",
-        hour: "2-digit", minute: "2-digit", hour12: false,
+        ...IST, day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit",
       }).format(date) + " IST";
       return key.includes("expiry") ? formatted : "until " + formatted;
     }
@@ -276,64 +385,99 @@ function formatValue(label, value) {
 
 const ACCOUNT_SECTIONS = [
   ["👑 Account", ["userid", "username", "dcid", "admin", "refers", "referrals", "uploader", "banned"]],
-  ["📅 Account Age & Activity", ["created", "age", "status"]],
+  ["📅 Account age & activity", ["created", "age", "status"]],
   ["💎 Premium", ["premium", "expiresin", "expirydate"]],
-  ["✅ Verified & Credits", ["verified", "verifyexpiresin", "credits"]],
+  ["✅ Verified & credits", ["verified", "verifyexpiresin", "credits"]],
 ];
 const PROFILE_KEYS = new Set([
   "name", "fullname", "firstname", "lastname", "photo", "photourl", "pfp", "avatar", "avatarurl",
 ]);
 
-// Wallet and invite cards. Values go in via textContent only; the invite link is
-// opened only when it points at t.me.
-function renderExtras(result) {
-  const wallet = result?.wallet;
-  if (wallet && typeof wallet === "object") {
-    el("h3", "Wallet").className = "section-title";
-    const card = el("section"); card.className = "card";
-    el("span", "Credits", card).className = "label";
-    el("span", String(Number(wallet.credits) || 0), card).className = "value";
-    const total = Number(wallet.total) || 0;
-    const used = Number(wallet.used) || 0;
-    if (total > 0) {
-      const pct = Math.min(100, Math.round((used / total) * 100));
-      const bar = el("progress", undefined, card);
-      bar.max = 100; bar.value = pct;
-      bar.setAttribute("aria-label", used + " of " + total + " used");
-      el("p", used + " of " + total + " used", card).className = "status";
-    }
-  }
-  const ref = result?.referral;
-  if (ref && typeof ref.link === "string" && /^https:\/\/t\.me\//.test(ref.link)) {
-    el("h3", "Invite & earn").className = "section-title";
-    const card = el("section"); card.className = "card";
-    el("p", ref.reward
-      ? "Earn " + ref.reward + " credits for every friend who starts the bot with your link."
-      : "Share your invite link with friends.", card);
-    const code = el("code", ref.link, card);
-    code.className = "ref-link";
-    const row = el("div", undefined, card); row.className = "row"; row.style.marginTop = "10px";
-    const copy = el("button", "Copy link", row); copy.className = "secondary";
-    copy.onclick = async () => {
-      try {
-        await navigator.clipboard.writeText(ref.link);
-        copy.textContent = "Copied \u2713";
-        try { tg.HapticFeedback?.notificationOccurred("success"); } catch {}
-      } catch {
-        copy.textContent = "Copy failed";
-      }
-      setTimeout(() => { copy.textContent = "Copy link"; }, 1600);
-    };
-    const share = el("button", "Share", row);
-    share.onclick = () => {
-      const url = "https://t.me/share/url?url=" + encodeURIComponent(ref.link) +
-        "&text=" + encodeURIComponent("Join me here");
-      try { tg.openTelegramLink(url); } catch {}
-    };
-    const count = Number(ref.count) || 0;
-    el("p", count + (count === 1 ? " friend" : " friends") + " joined", card).className = "status";
-  }
+// SVG progress ring. Only numbers go into it, so nothing server-side can inject markup.
+function ringSvg(pct) {
+  const NS = "http://www.w3.org/2000/svg";
+  const size = 76, r = 31, c = 2 * Math.PI * r;
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", `0 0 ${size} ${size}`);
+  svg.setAttribute("class", "ring");
+  svg.setAttribute("aria-hidden", "true");
+  const track = document.createElementNS(NS, "circle");
+  track.setAttribute("class", "bg"); track.setAttribute("cx", size / 2); track.setAttribute("cy", size / 2); track.setAttribute("r", r);
+  const fg = document.createElementNS(NS, "circle");
+  fg.setAttribute("class", "fg"); fg.setAttribute("cx", size / 2); fg.setAttribute("cy", size / 2); fg.setAttribute("r", r);
+  fg.setAttribute("stroke-dasharray", String(c));
+  fg.setAttribute("stroke-dashoffset", String(c));
+  const label = document.createElementNS(NS, "text");
+  label.setAttribute("x", size / 2); label.setAttribute("y", size / 2);
+  label.textContent = pct + "%";
+  svg.append(track, fg, label);
+  raf(() => raf(() => {
+    fg.setAttribute("stroke-dashoffset", String(c * (1 - pct / 100)));
+  }));
+  return svg;
 }
+
+// Wallet card: balance, usage ring. Invite card: referral link, copy and share.
+function walletCard(wallet, parent) {
+  const card = el("section", undefined, parent);
+  card.className = "card wallet";
+  const body = el("div", undefined, card);
+  el("span", "Credits", body).className = "label";
+  const big = el("div", undefined, body); big.className = "big";
+  countUp(big, Number(wallet.credits) || 0);
+  const total = Number(wallet.total) || 0;
+  const used = Number(wallet.used) || 0;
+  if (total > 0) {
+    const pct = Math.min(100, Math.round((used / total) * 100));
+    card.append(ringSvg(pct));
+    el("p", used + " of " + total + " used", body).className = "status";
+  } else {
+    el("p", "Top up to start downloading.", body).className = "status";
+  }
+  return card;
+}
+
+function inviteCard(ref, parent) {
+  el("h3", "Invite & earn", parent).className = "section-title";
+  const card = el("section", undefined, parent); card.className = "card";
+  el("p", ref.reward
+    ? "Earn " + ref.reward + " credits for every friend who starts the bot with your link."
+    : "Share your invite link with friends.", card);
+  const code = el("code", ref.link, card);
+  code.className = "ref-link";
+  const row = el("div", undefined, card); row.className = "row"; row.style.marginTop = "12px";
+  const copy = el("button", "Copy link", row); copy.className = "secondary";
+  copy.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(ref.link);
+      copy.textContent = "Copied \u2713";
+      haptic("success");
+      toast("Invite link copied");
+    } catch {
+      copy.textContent = "Copy failed";
+    }
+    setTimeout(() => { copy.textContent = "Copy link"; }, 1600);
+  };
+  const share = el("button", "Share", row);
+  share.onclick = () => {
+    const url = "https://t.me/share/url?url=" + encodeURIComponent(ref.link) +
+      "&text=" + encodeURIComponent("Join me here");
+    try { tg.openTelegramLink(url); } catch {}
+  };
+  const count = Number(ref.count) || 0;
+  el("p", count + (count === 1 ? " friend" : " friends") + " joined", card).className = "status";
+  return card;
+}
+
+function statTile(parent, value, label) {
+  const tile = el("div", undefined, parent); tile.className = "stat";
+  const num = el("b", undefined, tile);
+  countUp(num, value);
+  el("span", label, tile);
+  return tile;
+}
+
+// ---- Home (account) ----
 async function account() {
   const seq = nextView();
   setBack(null);
@@ -345,8 +489,9 @@ async function account() {
   const info = result?.info ?? {};
   const profile = result?.profile ?? {};
   const tgUser = tg.initDataUnsafe?.user ?? {}; // display only; server data wins
-  setNav(Boolean(result?.isStaff), "account");
+  selectTab("home", Boolean(result?.isStaff));
   main.textContent = "";
+  main.className = "fade-in";
 
   const firstName = profile.firstName ?? pick(info, ["firstName"]) ?? tgUser.first_name ?? "";
   const lastName = profile.lastName ?? pick(info, ["lastName"]) ?? tgUser.last_name ?? "";
@@ -360,15 +505,13 @@ async function account() {
     tgUser.photo_url
   );
 
-  // --- Hero / PFP card ---
+  // --- Hero ---
   const hero = el("section"); hero.className = "hero";
   const avatarWrap = el("div", undefined, hero); avatarWrap.className = "avatar-wrap";
-
   const initials = name.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "TG";
   const fallback = el("div", initials, avatarWrap);
   fallback.className = "avatar avatar-fallback";
   fallback.setAttribute("aria-hidden", "true");
-
   if (photoUrl) {
     const img = el("img", undefined, avatarWrap);
     img.className = "avatar";
@@ -380,7 +523,6 @@ async function account() {
     img.onerror = () => img.remove(); // keep initials if the PFP fails
     img.src = photoUrl;
   }
-
   el("h2", name, hero);
   el("div", username ? "@" + username : "No username", hero).className = "handle";
 
@@ -389,7 +531,8 @@ async function account() {
     const badge = el("span", text, badges);
     badge.className = "badge " + className;
   };
-  if (truthy(pick(info, ["premium"]))) addBadge("💎 Premium", "gold");
+  const premium = truthy(pick(info, ["premium"]));
+  if (premium) addBadge("💎 Premium", "gold");
   if (truthy(pick(info, ["verified"]))) addBadge("✅ Verified");
   if (truthy(pick(info, ["admin"]))) addBadge("👑 Admin", "gold");
   if (truthy(pick(info, ["uploader"]))) addBadge("⬆️ Uploader");
@@ -403,7 +546,7 @@ async function account() {
       try {
         await navigator.clipboard.writeText(String(userId));
         copy.textContent = "Copied ✓";
-        try { tg.HapticFeedback?.notificationOccurred("success"); } catch {}
+        haptic("success");
         setTimeout(() => { copy.textContent = "Copy ID: " + userId; }, 1600);
       } catch {
         copy.textContent = "ID: " + userId;
@@ -411,10 +554,26 @@ async function account() {
     };
   }
 
-  renderExtras(result);
+  // --- Stats strip ---
+  const strip = el("section"); strip.className = "stats";
+  statTile(strip, Number(result?.wallet?.credits) || 0, "Credits");
+  statTile(strip, Number(result?.referral?.count) || 0, "Friends");
+  const plan = el("div", undefined, strip); plan.className = "stat";
+  el("b", premium ? "💎" : "Free", plan);
+  el("span", premium ? "Premium" : "Plan", plan);
+
+  // --- Wallet, invite ---
+  if (result?.wallet && typeof result.wallet === "object") {
+    el("h3", "Wallet").className = "section-title";
+    walletCard(result.wallet, main);
+  }
+  const ref = result?.referral;
+  if (ref && typeof ref.link === "string" && /^https:\/\/t\.me\//.test(ref.link)) {
+    inviteCard(ref, main);
+  }
+
   // --- Grouped info cards, matching the bot's User Info layout ---
-  const entries = Object.entries(info)
-    .filter(([label]) => !PROFILE_KEYS.has(normKey(label)));
+  const entries = Object.entries(info).filter(([label]) => !PROFILE_KEYS.has(normKey(label)));
   if (!entries.length) return;
 
   const used = new Set();
@@ -426,7 +585,6 @@ async function account() {
       el("span", formatValue(label, value), card).className = "value";
     }
   };
-
   for (const [heading, keys] of ACCOUNT_SECTIONS) {
     const rows = entries.filter(([label]) => keys.includes(normKey(label)));
     if (!rows.length) continue;
@@ -434,7 +592,6 @@ async function account() {
     el("h3", heading).className = "section-title";
     renderCards(rows);
   }
-
   const rest = entries.filter(([label]) => !used.has(label));
   if (rest.length) {
     el("h3", "More").className = "section-title";
@@ -442,6 +599,48 @@ async function account() {
   }
 }
 
+// ---- Activity (credit history) ----
+async function activity() {
+  const seq = nextView();
+  setBack(null);
+  title.textContent = "Activity";
+  showLoading("Loading activity…");
+  const result = await call("me");
+  if (!isCurrent(seq)) return;
+
+  selectTab("activity", Boolean(result?.isStaff));
+  main.textContent = "";
+  main.className = "fade-in";
+  const wallet = result?.wallet ?? {};
+  const head = el("section"); head.className = "card wallet";
+  const body = el("div", undefined, head);
+  el("span", "Balance", body).className = "label";
+  const big = el("div", undefined, body); big.className = "big";
+  countUp(big, Number(wallet.credits) || 0);
+  el("p", "Last 30 days", body).className = "status";
+
+  const list = Array.isArray(result?.history) ? result.history : [];
+  if (!list.length) {
+    const empty = el("section"); empty.className = "empty";
+    el("span", "📭", empty).className = "big-ico";
+    el("p", "No activity yet. Credits you earn or spend will show up here.", empty);
+    return;
+  }
+  el("h3", "Recent").className = "section-title";
+  const feed = el("ul"); feed.className = "feed";
+  for (const entry of list) {
+    const li = el("li", undefined, feed);
+    el("span", String(entry.icon ?? "•"), li).className = "bubble";
+    const meta = el("div", undefined, li); meta.className = "meta";
+    el("span", String(entry.label ?? "Activity"), meta).className = "value";
+    el("div", entry.at ? formatWhen(Number(entry.at)) : "", meta).className = "when";
+    const n = Number(entry.amount) || 0;
+    const amount = el("span", (n > 0 ? "+" : n < 0 ? "−" : "") + Math.abs(n), li);
+    amount.className = "amount " + (n > 0 ? "pos" : n < 0 ? "neg" : "zero");
+  }
+}
+
+// ---- Settings (staff only; the server re-checks rights on every call) ----
 async function settings() {
   const seq = nextView();
   title.textContent = "Settings";
@@ -449,11 +648,13 @@ async function settings() {
   const { items } = await call("settings");
   if (!isCurrent(seq)) return;
 
-  setNav(true, "settings");
+  selectTab("settings", true);
   setBack(() => guard(account));
   main.textContent = "";
+  main.className = "fade-in";
   const search = el("input"); search.type = "search"; search.className = "search";
   search.placeholder = "Search settings"; search.setAttribute("aria-label", "Search settings");
+  const count = el("p", "", main); count.className = "count";
   const cards = [];
 
   for (const item of items ?? []) {
@@ -502,19 +703,29 @@ async function settings() {
         await call("settings", { key: item.key, value });
         if (isSecret) field.value = ""; // don't keep secrets sitting in the DOM
         status.textContent = "Saved ✓";
-        try { tg.HapticFeedback?.notificationOccurred("success"); } catch {}
+        haptic("success");
+        toast(item.label + " saved");
       } catch {
         status.textContent = "Could not save. Try again.";
-        try { tg.HapticFeedback?.notificationOccurred("error"); } catch {}
+        haptic("error");
       } finally {
         save.disabled = false;
       }
     };
   }
-  search.oninput = () => {
+  const update = () => {
     const q = search.value.trim().toLowerCase();
-    for (const [card, text] of cards) card.hidden = Boolean(q) && !text.includes(q);
+    let shown = 0;
+    for (const [card, text] of cards) {
+      const hit = !q || text.includes(q);
+      card.hidden = !hit;
+      if (hit) shown++;
+    }
+    count.textContent = shown + " of " + cards.length + " settings";
   };
+  search.oninput = update;
+  update();
+  main.append(search, count, ...cards.map(([card]) => card));
 }
 
 function base64ToBytes(b64) {
@@ -526,6 +737,7 @@ function base64ToBytes(b64) {
 
 async function play(id) {
   const seq = nextView();
+  showTabs(false);
   title.textContent = "Media";
   setBack(() => guard(account));
   if (!MEDIA_ID_RE.test(id)) { showError("Invalid media link."); return; }
@@ -584,6 +796,7 @@ async function play(id) {
 }
 
 const mediaId = new URLSearchParams(location.search).get("m");
+showTabs(!mediaId, false);
 guard(() => (mediaId ? play(mediaId) : account()));
 </script>
 </body>

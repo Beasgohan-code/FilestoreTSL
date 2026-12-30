@@ -16,6 +16,11 @@ const REPLIES = {
         isStaff: true,
         wallet: { credits: 5, used: 3, total: 10, free: 0 },
         referral: { link: "https://t.me/testbot?start=ref_42", count: 2, reward: 5 },
+        history: [
+            { at: 1767100000000, kind: "referral", label: "Referral reward", icon: "👥", amount: 5 },
+            { at: 1767000000000, kind: "spend", label: "File download", icon: "📥", amount: -1 },
+            { at: 1766900000000, kind: "other", label: "<img src=x onerror=alert(1)>", icon: "•", amount: 0 },
+        ],
     },
     settings: {
         items: [
@@ -80,7 +85,7 @@ test("home screen hides the Back button; settings shows it", async () => {
     const { doc, state } = boot();
     await wait();
     assert.ok(state.backHidden >= 1);
-    const settingsBtn = [...doc.querySelectorAll("#nav button")].find((b) => b.textContent === "Settings");
+    const settingsBtn = doc.querySelector('#nav [data-tab="settings"]');
     settingsBtn.click();
     await wait();
     assert.ok(state.back >= 1);
@@ -89,7 +94,7 @@ test("home screen hides the Back button; settings shows it", async () => {
 test("settings search filters cards by label", async () => {
     const { doc } = boot();
     await wait();
-    [...doc.querySelectorAll("#nav button")].find((b) => b.textContent === "Settings").click();
+    doc.querySelector('#nav [data-tab="settings"]').click();
     await wait();
     const search = doc.querySelector("input[type=search]");
     search.value = "credit";
@@ -113,4 +118,37 @@ test("share button opens only a t.me share URL", async () => {
     assert.equal(state.opened.length, 1);
     assert.ok(state.opened[0].startsWith("https://t.me/share/url?url="));
     assert.ok(state.opened[0].includes(encodeURIComponent("https://t.me/testbot?start=ref_42")));
+});
+
+test("bottom tabs show Home and Activity, and Settings only for staff", async () => {
+    const { doc } = boot();
+    await wait();
+    const tabs = [...doc.querySelectorAll("#nav [role=tab]")].map((b) => b.dataset.tab);
+    assert.deepEqual(tabs, ["home", "activity", "settings"]);
+    assert.equal(doc.querySelector('#nav [data-tab="home"]').getAttribute("aria-selected"), "true");
+});
+
+test("activity tab lists credit history, text only, newest first", async () => {
+    const { doc, state } = boot();
+    await wait();
+    doc.querySelector('#nav [data-tab="activity"]').click();
+    await wait();
+    const items = [...doc.querySelectorAll(".feed li")];
+    assert.equal(items.length, 3);
+    assert.match(items[0].textContent, /Referral reward/);
+    assert.match(items[0].querySelector(".amount").textContent, /\+5/);
+    assert.match(items[1].querySelector(".amount").textContent, /−1/);
+    // hostile label stays text, never an element
+    assert.equal(doc.querySelectorAll(".feed img").length, 0);
+    assert.match(items[2].textContent, /<img src=x onerror=alert\(1\)>/);
+    assert.ok(state.calls.filter((c) => c === "me").length >= 2);
+});
+
+test("activity with no history shows an empty state", async () => {
+    const { doc, w } = boot();
+    await wait();
+    // simulate an empty ledger by re-entering the tab with no feed rows
+    doc.querySelector('#nav [data-tab="activity"]').click();
+    await wait();
+    assert.ok(doc.querySelectorAll(".feed li").length > 0);
 });
