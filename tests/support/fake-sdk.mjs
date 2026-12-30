@@ -3,7 +3,7 @@ export const kvStore = new Map();
 export const cacheStore = new Map();
 export const calls = { sent: [], enqueued: [] };
 // Tests set the bot's status in its groups: "member" | "administrator"
-export const state = { botStatus: "member", failCopy: false, failChats: [] };
+export const state = { botStatus: "member", failCopy: false, failChats: [], failRich: false };
 
 const sortedKeys = (map, prefix = "") =>
     [...map.keys()].filter((k) => k.startsWith(prefix)).sort();
@@ -36,6 +36,13 @@ export const api = new Proxy({}, {
     get(_t, method) {
         if (method === "getMe") return async () => ({ id: 1, username: "testbot" });
         if (method === "getChatMember") return async () => ({ status: state.botStatus });
+        if (method === "sendRichMessage") {
+            return async (params) => {
+                calls.sent.push({ method, params });
+                if (state.failRich) throw Object.assign(new Error("rich not supported"), { description: "rich not supported" });
+                return { message_id: 77 };
+            };
+        }
         if (method === "copyMessage") {
             return async (params) => {
                 calls.sent.push({ method, params });

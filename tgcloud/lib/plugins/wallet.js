@@ -1,22 +1,13 @@
-// User commands: /credits, /referral, /buycredits.
+// User commands: /credits, /referral, /buycredits. Rich messages with a classic fallback.
 import { api } from "sdk";
 import { Database } from "../database.js";
 import { getConfigValue, trSmallCaps } from "../config.js";
 import { button, markup } from "../keyboard.js";
-import { changeFormat, getEmojiId } from "../helper/emoji.js";
+import { getEmojiId } from "../helper/emoji.js";
+import { createDoc } from "../helper/richDoc.js";
+import { sendRich } from "../helper/richSend.js";
 import { getBotUsername } from "../env.js";
 import { openCredits } from "./premium.js";
-
-const fmt = (text) => trSmallCaps(changeFormat(text));
-
-const send = (chatId, text, rows) =>
-    api.sendMessage({
-        chat_id: chatId,
-        text,
-        parse_mode: "HTML",
-        link_preview_options: { is_disabled: true },
-        ...(rows && { reply_markup: markup(rows) }),
-    });
 
 const cb = (label, icon, style, callback_data) =>
     button(trSmallCaps(label), {
@@ -28,17 +19,26 @@ const cb = (label, icon, style, callback_data) =>
 export async function creditsCommand(message) {
     const user = await Database.getUser(message.from.id);
     const refers = await Database.getRefers(message.from.id);
-    const credits = user?.credits ?? 0;
-    const text = fmt(
-        `<b>{TG:wallet|🪙} Your Wallet</b>\n{LINE}\n<blockquote><b>Balance</b> ➜ <code>${credits}</code>\n` +
-            `<b>Earned</b> ➜ <code>${user?.totalCredits ?? 0}</code>\n` +
-            `<b>Spent</b> ➜ <code>${user?.usedCredits ?? 0}</code>\n` +
-            `<b>Referrals</b> ➜ <code>${refers}</code></blockquote>`,
-    );
-    await send(message.chat.id, text, [
-        [cb("Buy Credits", "wallet", "success", "crd_menu")],
-        [cb("Refer & Earn", "diamond", "primary", "refer_users")],
-    ]);
+
+    const doc = createDoc()
+        .heading("🪙 Your wallet", 2)
+        .pairs(
+            [
+                ["Balance", String(user?.credits ?? 0)],
+                ["Earned", String(user?.totalCredits ?? 0)],
+                ["Spent", String(user?.usedCredits ?? 0)],
+                ["Referrals", String(refers)],
+            ],
+            ["Field", "Amount"],
+        )
+        .para("Buy a pack to top up, or invite friends to earn more.");
+
+    await sendRich(message.chat.id, doc, {
+        replyMarkup: markup([
+            [cb("Buy Credits", "wallet", "success", "crd_menu")],
+            [cb("Refer & Earn", "diamond", "primary", "refer_users")],
+        ]),
+    });
 }
 
 export async function referralCommand(message) {
@@ -48,28 +48,28 @@ export async function referralCommand(message) {
     const refers = await Database.getRefers(id);
     const share = `https://t.me/share/url?url=${encodeURIComponent(link)}`;
 
-    const text = fmt(
-        `<b>{TG:diamond|💎} Invite & Earn</b>\n{LINE}\n` +
-            `<blockquote><code>${link}</code></blockquote>\n` +
-            (reward > 0
-                ? `Each friend who joins with your link earns you <b>${reward}</b> credits.\n`
-                : "") +
-            `<b>Your referrals</b> ➜ <code>${refers}</code>`,
-    );
-    await send(message.chat.id, text, [
-        [
-            button(trSmallCaps("Share"), {
-                url: share,
-                style: "primary",
-                icon_custom_emoji_id: getEmojiId("link"),
-            }),
-            button(trSmallCaps("Copy"), {
-                copy_text: { text: link },
-                style: "success",
-                icon_custom_emoji_id: getEmojiId("check"),
-            }),
-        ],
-    ]);
+    const doc = createDoc().heading("🎁 Invite & earn", 2).quote(link);
+    if (reward > 0) {
+        doc.para(`Every friend who joins with your link earns you ${reward} credits.`);
+    }
+    doc.pairs([["Your referrals", String(refers)]], ["Field", "Amount"]);
+
+    await sendRich(message.chat.id, doc, {
+        replyMarkup: markup([
+            [
+                button(trSmallCaps("Share"), {
+                    url: share,
+                    style: "primary",
+                    icon_custom_emoji_id: getEmojiId("link"),
+                }),
+                button(trSmallCaps("Copy"), {
+                    copy_text: { text: link },
+                    style: "success",
+                    icon_custom_emoji_id: getEmojiId("check"),
+                }),
+            ],
+        ]),
+    });
 }
 
 export const walletCommands = {
