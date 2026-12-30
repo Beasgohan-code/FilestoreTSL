@@ -57,6 +57,8 @@
   .status{color:var(--hint);margin-top:8px;min-height:1.4em}
   .error{background:var(--card);border-left:4px solid var(--danger);border-radius:var(--radius);padding:14px}
   progress{width:100%;height:10px;accent-color:var(--btn)}
+  .search{margin-bottom:12px;padding:11px 14px;border-radius:999px;font:inherit;border:1px solid var(--hint);background:var(--card);color:var(--text);width:100%}
+  .card[hidden]{display:none}
   video,audio,img{max-width:100%;width:100%;border-radius:var(--radius);display:block}
   .hero{
     position:relative;overflow:hidden;text-align:center;
@@ -109,7 +111,19 @@ if (!tg) {
 }
 tg.ready();
 tg.expand();
-try { tg.setHeaderColor("bg_color"); tg.setBackgroundColor("bg_color"); } catch {}
+const applyChrome = () => {
+  try { tg.setHeaderColor("bg_color"); tg.setBackgroundColor("bg_color"); } catch {}
+};
+applyChrome();
+// Follow the user's Telegram theme changes live (light/dark, custom palettes)
+try { tg.onEvent("themeChanged", applyChrome); } catch {}
+// Native Back button: shown on sub-screens (media, settings), hidden on the home screen.
+let backHandler = null;
+try { tg.BackButton.onClick(() => { if (backHandler) backHandler(); }); } catch {}
+function setBack(handler) {
+  backHandler = handler;
+  try { if (handler) tg.BackButton.show(); else tg.BackButton.hide(); } catch {}
+}
 
 const main = document.getElementById("main");
 const nav = document.getElementById("nav");
@@ -188,7 +202,7 @@ function setNav(isStaff, current) {
   accountBtn.onclick = () => guard(account);
 
   // Hiding this button is only UX. The server MUST re-check staff rights
-  // on every "settings" call � never trust isStaff from the client.
+  // on every "settings" call — never trust isStaff from the client.
   if (isStaff) {
     const settingsBtn = el("button", "Settings", nav);
     settingsBtn.className = current === "settings" ? "" : "secondary";
@@ -250,17 +264,17 @@ function formatValue(label, value) {
     }
     if (typeof value === "boolean") return value ? "Yes" : "No";
   }
-  if (value === null || value === undefined || value === "") return "�";
+  if (value === null || value === undefined || value === "") return "—";
   if (typeof value === "boolean") return value ? "Yes" : "No";
-  if (typeof value === "object") return "�"; // never dump raw objects
+  if (typeof value === "object") return "—"; // never dump raw objects
   return String(value);
 }
 
 const ACCOUNT_SECTIONS = [
-  ["&#128081; Account", ["userid", "username", "dcid", "admin", "refers", "referrals", "uploader", "banned"]],
-  ["&#128197; Account Age & Activity", ["created", "age", "status"]],
-  ["&#128142; Premium", ["premium", "expiresin", "expirydate"]],
-  ["&#9989; Verified & Credits", ["verified", "verifyexpiresin", "credits"]],
+  ["👑 Account", ["userid", "username", "dcid", "admin", "refers", "referrals", "uploader", "banned"]],
+  ["📅 Account Age & Activity", ["created", "age", "status"]],
+  ["💎 Premium", ["premium", "expiresin", "expirydate"]],
+  ["✅ Verified & Credits", ["verified", "verifyexpiresin", "credits"]],
 ];
 const PROFILE_KEYS = new Set([
   "name", "fullname", "firstname", "lastname", "photo", "photourl", "pfp", "avatar", "avatarurl",
@@ -268,8 +282,9 @@ const PROFILE_KEYS = new Set([
 
 async function account() {
   const seq = nextView();
+  setBack(null);
   title.textContent = "My account";
-  showLoading("Loading your account�");
+  showLoading("Loading your account…");
   const result = await call("me");
   if (!isCurrent(seq)) return;
 
@@ -320,12 +335,12 @@ async function account() {
     const badge = el("span", text, badges);
     badge.className = "badge " + className;
   };
-  if (truthy(pick(info, ["premium"]))) addBadge("&#128142; Premium", "gold");
-  if (truthy(pick(info, ["verified"]))) addBadge("&#9989; Verified");
-  if (truthy(pick(info, ["admin"]))) addBadge("&#128081; Admin", "gold");
-  if (truthy(pick(info, ["uploader"]))) addBadge("&#11014;&#65039; Uploader");
-  if (truthy(pick(info, ["banned"]))) addBadge("&#128683; Banned", "danger");
-  if (!badges.children.length) addBadge("&#128313; Member");
+  if (truthy(pick(info, ["premium"]))) addBadge("💎 Premium", "gold");
+  if (truthy(pick(info, ["verified"]))) addBadge("✅ Verified");
+  if (truthy(pick(info, ["admin"]))) addBadge("👑 Admin", "gold");
+  if (truthy(pick(info, ["uploader"]))) addBadge("⬆️ Uploader");
+  if (truthy(pick(info, ["banned"]))) addBadge("🚫 Banned", "danger");
+  if (!badges.children.length) addBadge("🔹 Member");
 
   if (userId !== undefined && userId !== null && userId !== "") {
     const copy = el("button", "Copy ID: " + userId, hero);
@@ -333,7 +348,7 @@ async function account() {
     copy.onclick = async () => {
       try {
         await navigator.clipboard.writeText(String(userId));
-        copy.textContent = "Copied &#10003;";
+        copy.textContent = "Copied ✓";
         try { tg.HapticFeedback?.notificationOccurred("success"); } catch {}
         setTimeout(() => { copy.textContent = "Copy ID: " + userId; }, 1600);
       } catch {
@@ -375,16 +390,21 @@ async function account() {
 async function settings() {
   const seq = nextView();
   title.textContent = "Settings";
-  showLoading("Loading settings�");
+  showLoading("Loading settings…");
   const { items } = await call("settings");
   if (!isCurrent(seq)) return;
 
   setNav(true, "settings");
+  setBack(() => guard(account));
   main.textContent = "";
+  const search = el("input"); search.type = "search"; search.className = "search";
+  search.placeholder = "Search settings"; search.setAttribute("aria-label", "Search settings");
+  const cards = [];
 
   for (const item of items ?? []) {
     const card = el("section"); card.className = "card";
     card.style.marginBottom = "10px";
+    cards.push([card, (String(item.label) + " " + String(item.key)).toLowerCase()]);
     const isSecret = item.key === "adminKey";
     const fieldId = "setting-" + String(item.key).replace(/[^A-Za-z0-9_-]/g, "");
 
@@ -422,11 +442,11 @@ async function settings() {
         return;
       }
       save.disabled = true;
-      status.textContent = "Saving�";
+      status.textContent = "Saving…";
       try {
         await call("settings", { key: item.key, value });
         if (isSecret) field.value = ""; // don't keep secrets sitting in the DOM
-        status.textContent = "Saved &#10003;";
+        status.textContent = "Saved ✓";
         try { tg.HapticFeedback?.notificationOccurred("success"); } catch {}
       } catch {
         status.textContent = "Could not save. Try again.";
@@ -436,6 +456,10 @@ async function settings() {
       }
     };
   }
+  search.oninput = () => {
+    const q = search.value.trim().toLowerCase();
+    for (const [card, text] of cards) card.hidden = Boolean(q) && !text.includes(q);
+  };
 }
 
 function base64ToBytes(b64) {
@@ -448,11 +472,12 @@ function base64ToBytes(b64) {
 async function play(id) {
   const seq = nextView();
   title.textContent = "Media";
+  setBack(() => guard(account));
   if (!MEDIA_ID_RE.test(id)) { showError("Invalid media link."); return; }
 
   releaseMedia();
   main.textContent = "";
-  const status = el("p", "Loading�"); status.className = "status";
+  const status = el("p", "Loading…"); status.className = "status";
   const bar = el("progress"); bar.max = 100; bar.value = 0;
 
   const parts = [];
