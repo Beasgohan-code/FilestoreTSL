@@ -261,3 +261,11 @@ Bot API research: the Bot API changelog up to 10.5 (Nov–Dec 2026).
   Real phones render them. Small caps fall back to synthesized caps in the sandbox's font.
 - **Still open.** Bot-wide polish is not complete. The Round 12 media chunk cost is still open.
   Real-device checks (Telegram iOS and Android, light and dark themes) have not been done.
+
+## Round 15: unused settings
+
+- **Audit.** Every editable text and setting was checked for a reader in the code. Only `helpTxt`
+  had none.
+- **Fix.** `/help` now sends the admin's Help Text after the command list, when it is set. A blank
+  value counts as unset. The text uses the same HTML and placeholders as the other text settings.
+- **Test.** `tests/help.flow.test.mjs` covers unset, set, and blank.
