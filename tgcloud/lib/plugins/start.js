@@ -16,6 +16,7 @@ import { logErrorOnly } from "../helper/errorLog.js";
 import { getBotUsername } from "../env.js";
 import { createToken, tokenSystem } from "../helper/shornter.js";
 import { simpleEncode } from "../helper/crypto.js";
+import { copyAll, partialText } from "../helper/delivery.js";
 
 const MAX_FILES = 100;
 
@@ -223,7 +224,7 @@ async function sendCreditNotice(userId, sent) {
     sent.push(notice.message_id);
 }
 
-async function sendUserFiles(tempMsg, ids, dbChannel, decoded = null) {
+async function sendUserFiles(tempMsg, ids, dbChannel, decoded = null, { refunded = false } = {}) {
     await editFail(tempMsg, TXT_FETCH);
 
     const caption = await getConfigValue("customCaption");
@@ -232,34 +233,37 @@ async function sendUserFiles(tempMsg, ids, dbChannel, decoded = null) {
         ? await getConfigValue("channelButtonUrl")
         : "";
 
-    const sent = [];
-    for (const id of ids) {
-        try {
-            const copy = await api.copyMessage({
-                chat_id: tempMsg.chat.id,
-                from_chat_id: dbChannel,
-                message_id: id,
-                protect_content: protect,
-                ...(caption && { caption, parse_mode: "HTML" }),
-                ...(channelUrl && {
-                    reply_markup: markup([
-                        [
-                            button(trSmallCaps("Update Channel"), {
-                                url: channelUrl,
-                            }),
-                        ],
-                    ]),
-                }),
-            });
-            sent.push(copy.message_id);
-        } catch (e) {
-            console.warn("Could not copy", id, e.description);
-        }
-    }
+    const run = await copyAll(ids, async (id) => {
+        const copy = await api.copyMessage({
+            chat_id: tempMsg.chat.id,
+            from_chat_id: dbChannel,
+            message_id: id,
+            protect_content: protect,
+            ...(caption && { caption, parse_mode: "HTML" }),
+            ...(channelUrl && {
+                reply_markup: markup([
+                    [
+                        button(trSmallCaps("Update Channel"), {
+                            url: channelUrl,
+                        }),
+                    ],
+                ]),
+            }),
+        });
+        return copy.message_id;
+    });
+    const sent = run.sent;
 
     if (!sent.length) {
         await editFail(tempMsg, TXT_NO_FILES);
-        return false;
+        return { sent: 0, total: ids.length };
+    }
+    if (!run.complete) {
+        // say what arrived, instead of leaving the user to count
+        await api.sendMessage({
+            chat_id: tempMsg.chat.id,
+            text: trSmallCaps(partialText({ sent: sent.length, total: run.total, limited: run.limited, refunded })),
+        });
     }
     await sendCreditNotice(tempMsg.chat.id, sent);
 
@@ -285,7 +289,7 @@ async function sendUserFiles(tempMsg, ids, dbChannel, decoded = null) {
         );
     }
     await remove(tempMsg);
-    return true;
+    return { sent: sent.length, total: ids.length };
 }
 
 async function handleFileLink(message, tempMsg, decoded, unlocked = false) {
@@ -315,8 +319,9 @@ async function handleFileLink(message, tempMsg, decoded, unlocked = false) {
         return;
     }
 
-    const delivered = await sendUserFiles(tempMsg, ids, dbChannel, decoded);
-    if (!delivered && spent) await Database.refundCredit(userId);
+    // an incomplete delivery gives the credit back, so the user can tap again for the rest
+    const result = await sendUserFiles(tempMsg, ids, dbChannel, decoded, { refunded: spent });
+    if (spent && result.sent < result.total) await Database.refundCredit(userId);
 }
 
 export async function startCommand(message) {

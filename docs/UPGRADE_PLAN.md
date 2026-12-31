@@ -276,3 +276,14 @@ Bot API research: the Bot API changelog up to 10.5 (Nov–Dec 2026).
   has no handler, and if a staff-only name is routed in the public map. `message.js` exports
   `COMMAND_ROUTES` for it.
 - **Result.** Every listed command has a handler. No change was needed in routing.
+
+## Round 17: file delivery when Telegram limits the bot
+
+- **Problem.** The delivery loop in `/start` swallowed every copy failure and kept calling after
+  a flood limit (429). A large link could fail on every remaining file, with no notice to the user.
+- **Fix.** `lib/helper/delivery.js` (`copyAll`) stops at a flood limit, and skips only the bad file
+  otherwise. When the delivery is incomplete, the user gets a note with the count sent and how to
+  get the rest. In credit mode the credit is returned, so a retry is free.
+- **Known effect.** A retry re-sends the files that arrived the first time, so the user may see
+  duplicates.
+- **Tests.** `tests/delivery.test.mjs` (4 cases: complete, skip one, flood stop, notice text).
