@@ -325,6 +325,16 @@ export class Database {
         await db.delete(tokens).where(eq(tokens.tokenId, tokenId)).run();
     }
 
+    // Removes the token only if it is still there, and says whether this call did it.
+    // Two requests with the same token can race; only the one that claims it gets the reward.
+    static async claimToken(tokenId) {
+        const result = await db
+            .delete(tokens)
+            .where(eq(tokens.tokenId, tokenId))
+            .run();
+        return result.rowsAffected > 0;
+    }
+
     static async getTokenByRefer(userId, referId) {
         return db
             .select()

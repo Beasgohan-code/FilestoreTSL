@@ -303,8 +303,11 @@ export async function tokenSystem(message, decoded, tempMsg) {
         return null;
     }
 
-    // one reward per token
-    await Database.deleteToken(tokenData.tokenId);
+    // one reward per token: only the request that claims it gets paid
+    if (!(await Database.claimToken(tokenData.tokenId))) {
+        await editText(tempMsg, TXT_TOKEN_INVALID);
+        return null;
+    }
     await bump(STAT.shortDone);
 
     const mode = await getConfigValue("shortenerMode");

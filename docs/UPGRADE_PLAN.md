@@ -287,3 +287,13 @@ Bot API research: the Bot API changelog up to 10.5 (Nov–Dec 2026).
 - **Known effect.** A retry re-sends the files that arrived the first time, so the user may see
   duplicates.
 - **Tests.** `tests/delivery.test.mjs` (4 cases: complete, skip one, flood stop, notice text).
+
+## Round 18: shortener reward can't be claimed twice
+
+- **Bug.** The reward path read the token, then deleted it, then paid. Two requests with the same
+  token sent together could both pass the read, and both paid. A double tap on the shortener link
+  was enough to trigger it.
+- **Fix.** `Database.claimToken` deletes the token and reports whether this call removed it. Only
+  the request that claims it is paid. The other one gets the invalid-token message.
+- **Tests.** `tests/shortener.reward.test.mjs` pays once for a repeated token. A mutation check
+  (removing the claim) makes the second-request test fail.
