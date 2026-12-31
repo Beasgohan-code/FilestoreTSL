@@ -1,7 +1,7 @@
 import { cache, kv, tasks } from "sdk";
 import { api } from "../lib/helper/styledApi.js";
 import { getConfigValue } from "../lib/config.js";
-import { extractQuality, getBaseName } from "../lib/helper/quality.js";
+import { episodeKey, extractQuality, getBaseName } from "../lib/helper/quality.js";
 import { logErrorOnly } from "../lib/helper/errorLog.js";
 import { autoBatchKey, autoBatchSettings } from "../lib/helper/autobatchStore.js";
 
@@ -26,7 +26,7 @@ export default async function (post) {
         await logErrorOnly("autoForward", e, { extra: { chatId: post.chat?.id } });
     }
     try {
-        const { enabled, window } = await autoBatchSettings();
+        const { enabled, window, episodeMode } = await autoBatchSettings();
         if (!enabled) return;
 
         const source = Number(await getConfigValue("dbChannel"));
@@ -39,7 +39,7 @@ export default async function (post) {
         const quality = extractQuality(name);
         if (!quality) return;
 
-        const base = getBaseName(name);
+        const base = episodeMode ? episodeKey(name) : getBaseName(name);
         if (!base) return;
 
         const now = Math.floor(Date.now() / 1000);

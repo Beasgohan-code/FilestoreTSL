@@ -43,6 +43,11 @@ export const DEFAULTS = {
     multiShortener: item("Multi Shortener", 0, MS_SET_MSG),
 
     autoBatch: item("Auto Batch", false),
+    autoBatchEpisode: item(
+        "Auto Batch Episode Mode",
+        false,
+        "Off: batch one quality across episodes (season). On: batch all qualities of one episode.",
+    ),
     autoBatchWindow: item(
         "Auto Batch Window",
         60,

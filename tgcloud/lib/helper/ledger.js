@@ -1,6 +1,7 @@
 // Credit activity log: one kv entry per movement, so writes never race each other.
 // kv keys sort by time, so the newest entries are the last ones in a listing.
 import { kv } from "sdk";
+import { localTime } from "./timezone.js";
 
 // kv keeps values for at most 30 days, so the activity log shows the last 30 days.
 export const LEDGER_TTL = 2_592_000;
@@ -48,6 +49,15 @@ export function recentEntries(rows, limit = 10) {
                 amount,
             };
         });
+}
+
+// Rows for a rich table: [when and what, signed amount]. Newest first, as given.
+export function historyPairs(entries) {
+    const signed = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : "0");
+    return entries.map((e) => [
+        `${localTime(new Date(e.at), { seconds: false })} · ${e.icon} ${e.label}`,
+        signed(e.amount),
+    ]);
 }
 
 export async function recordLedger(userId, kind, amount, now = Date.now()) {

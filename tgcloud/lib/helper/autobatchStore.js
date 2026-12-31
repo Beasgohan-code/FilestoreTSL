@@ -14,5 +14,6 @@ export async function autoBatchSettings() {
         AUTO_BATCH_MAX_WINDOW,
     );
     const minFiles = Math.min(Math.max(Number(await getConfigValue("autoBatchMin")) || 2, 2), 100);
-    return { enabled, window, minFiles };
+    const episodeMode = Boolean(await getConfigValue("autoBatchEpisode"));
+    return { enabled, window, minFiles, episodeMode };
 }

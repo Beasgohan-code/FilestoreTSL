@@ -37,6 +37,7 @@ export async function creditsCommand(message) {
         replyMarkup: markup([
             [cb("Buy Credits", "wallet", "success", "crd_menu")],
             [cb("Refer & Earn", "diamond", "primary", "refer_users")],
+            [cb("Transactions", "history", "primary", "crd_history")],
         ]),
     });
 }

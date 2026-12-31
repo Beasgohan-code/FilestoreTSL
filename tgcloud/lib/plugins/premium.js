@@ -15,6 +15,7 @@ import { logErrorOnly } from "../helper/errorLog.js";
 import { getBotUsername, OWNER_ID } from "../env.js";
 import { accountSummary } from "../helper/accountAge.js";
 import { createDoc } from "../helper/richDoc.js";
+import { historyPairs } from "../helper/ledger.js";
 import { sendRich } from "../helper/richSend.js";
 import { localTime } from "../helper/timezone.js";
 import {
@@ -357,12 +358,12 @@ async function announceProof(userId, plan, price, expires) {
 // ------------------------------------------------------------------ callbacks
 export async function handlePremiumCallback(query) {
     const data = query.data ?? "";
-    if (!(
-        data !== "buy_premuim" ||
-        data !== "refer_users" ||
-        data.startsWith("prm_")
-    ))
-        return false;
+    const handled =
+        data === "buy_premuim" ||
+        data === "refer_users" ||
+        data.startsWith("prm_") ||
+        data.startsWith("crd_");
+    if (!handled) return false;
 
     const [action, arg, extra] = data.split(":");
     const user = query.from;
@@ -407,6 +408,19 @@ How it works:
     } else if (action === "crd_menu") {
         await answer();
         await edit(message, ...(await creditsView()));
+    } else if (action === "crd_history") {
+        await answer();
+        const entries = await Database.getLedger(user.id, 10);
+        const doc = createDoc().heading("📜 Transactions", 2);
+        if (entries.length) {
+            doc.pairs(historyPairs(entries), ["When · what", "Credits"]);
+            doc.para("Last 10 movements. Activity older than 30 days is not kept.");
+        } else {
+            doc.para("No transactions yet.");
+        }
+        await sendRich(message.chat.id, doc, {
+            replyMarkup: markup([[cbk("Back", "back", "success", "crd_menu"), closeBtn()]]),
+        });
     } else if (action === "prm_list") {
         await answer();
         await edit(message, ...(await usersView(Number(arg) || 0)));

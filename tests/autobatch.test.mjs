@@ -67,3 +67,35 @@ test("a run that is still receiving posts stays pending", () => {
     assert.equal(batches.length, 0);
     assert.equal(pending.length, 1);
 });
+
+// Episode mode: all qualities of one episode, each quality once.
+const ep = (id, base, quality) => ({ id, base, quality, ts: 1000 });
+
+test("episode mode groups qualities of one episode", () => {
+    const runs = buildRuns(
+        [ep(1, "Show S01E01", "720p"), ep(2, "Show S01E01", "1080p"), ep(3, "Show S01E02", "1080p")],
+        { episodeMode: true },
+    );
+    assert.deepEqual(runs.map((r) => r.map((p) => p.id)), [[1, 2], [3]]);
+});
+
+test("episode mode keeps each quality once per run", () => {
+    const runs = buildRuns(
+        [ep(1, "Movie", "720p"), ep(2, "Movie", "1080p"), ep(3, "Movie", "720p")],
+        { episodeMode: true },
+    );
+    assert.deepEqual(runs.map((r) => r.map((p) => p.id)), [[1, 2], [3]]);
+});
+
+test("season mode is unchanged: one quality across episodes", () => {
+    const runs = buildRuns([ep(1, "Show", "1080p"), ep(2, "Show", "1080p"), ep(3, "Show", "720p")]);
+    assert.deepEqual(runs.map((r) => r.map((p) => p.id)), [[1, 2], [3]]);
+});
+
+test("settleRuns passes the mode through", () => {
+    const posts = [ep(1, "Movie", "720p"), ep(2, "Movie", "1080p")];
+    assert.equal(settleRuns(posts, { now: 9999, window: 60, minFiles: 2 }).batches.length, 0);
+    const out = settleRuns(posts, { now: 9999, window: 60, minFiles: 2, episodeMode: true });
+    assert.equal(out.batches.length, 1);
+    assert.equal(out.batches[0].length, 2);
+});

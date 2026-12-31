@@ -74,6 +74,17 @@ export function parseEpisode(filename) {
         : { season: null, episode: null };
 }
 
+/**
+ * Key for episode mode: the series name plus the episode, so every quality of one episode
+ * shares it. Files without an episode number (movies) just use the base name.
+ */
+export function episodeKey(filename) {
+    const base = getBaseName(filename);
+    const { season, episode } = parseEpisode(filename);
+    if (season === null) return base;
+    return `${base} S${String(season).padStart(2, "0")}E${String(episode).padStart(2, "0")}`;
+}
+
 /** True when two filenames are the same release at different qualities. */
 export function isQualityVariant(a, b) {
     const qa = extractQuality(a);

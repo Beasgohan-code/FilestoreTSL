@@ -51,3 +51,14 @@ test("qualityPriority orders 360p first and unknown last", () => {
     assert.ok(qualityPriority("360p") < qualityPriority("1080p"));
     assert.equal(qualityPriority("nope"), 999);
 });
+
+import { episodeKey } from "../tgcloud/lib/helper/quality.js";
+import { test as qtest } from "node:test";
+import assert_q from "node:assert/strict";
+
+qtest("episodeKey keeps the episode, movies use the base name", () => {
+    assert_q.equal(episodeKey("Show.Name.S01E02.1080p.mkv"), "Show Name S01E02");
+    assert_q.equal(episodeKey("Show.Name.S01E02.720p.mkv"), episodeKey("Show.Name.S01E02.1080p.mkv"));
+    assert_q.notEqual(episodeKey("Show.S01E01.1080p.mkv"), episodeKey("Show.S01E02.1080p.mkv"));
+    assert_q.equal(episodeKey("Movie.Name.2020.1080p.mkv"), episodeKey("Movie.Name.2020.720p.mkv"));
+});

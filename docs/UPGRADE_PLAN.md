@@ -325,3 +325,26 @@ Bot API research: the Bot API changelog up to 10.5 (Nov–Dec 2026).
 - **Genlink timeout, part 2.** When a prompt starts waiting, a delayed task `linkExpire` is
   queued for 125 seconds. It edits the prompt to "timed out" unless the user is still on that
   prompt. Tests: `tests/linkExpire.test.mjs`.
+
+## Round 21: Awakener feature check, transactions in chat, episode auto-batch
+
+Checked every Awakener command, callback and payment path against this bot. Results:
+
+- **Commands.** All 27 Awakener commands are routed (checked against `COMMAND_ROUTES`).
+- **Transactions.** `/credits` has a Transactions button that shows the last 10 movements as a
+  table, with signed amounts. Source: the activity log from Round 11. `tests/history.test.mjs`.
+- **Auto-batch episode mode.** New setting `autoBatchEpisode` (off by default, so nothing changes
+  on upgrade). Off = season mode, one quality across episodes (the existing behaviour). On =
+  episode mode, all qualities of one episode, each quality once per batch. Awakener's default is
+  episode; ours stays season so existing auto-batches don't change. Tests in
+  `tests/autobatch.test.mjs` and `tests/quality.test.mjs`.
+- **Start and force-subscribe photos.** Already covered by the `startPics` and `forcePics`
+  settings (picture URLs shown as link previews). Awakener uploads a photo instead; we don't add
+  a second image path.
+- **Bypass and shortener stats.** Covered in Round 13 (`/shortstats`, `/shortstats clear`).
+- **Not done: Telegram Stars.** Awakener's Stars button has no handler, so there is nothing to
+  port. A real Stars flow needs `pre_checkout_query` updates. The SDK docs do not say the platform
+  delivers them, and a payment without a confirmed fulfilment path could charge users without
+  giving credits. Left out until the platform's support is confirmed.
+- **Callback fix.** `handlePremiumCallback`'s guard was always true. It now accepts exactly the
+  routed prefixes (`buy_premuim`, `refer_users`, `prm_`, `crd_`) and rejects everything else.

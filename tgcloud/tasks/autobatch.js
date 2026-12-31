@@ -40,12 +40,17 @@ async function forget(run) {
 
 export default async function ({ channel }) {
     try {
-        const { enabled, window, minFiles } = await autoBatchSettings();
+        const { enabled, window, minFiles, episodeMode } = await autoBatchSettings();
         if (!enabled) return;
 
         const now = Math.floor(Date.now() / 1000);
         const posts = await loadPending(channel);
-        const { batches, expired, pending } = settleRuns(posts, { now, window, minFiles });
+        const { batches, expired, pending } = settleRuns(posts, {
+            now,
+            window,
+            minFiles,
+            episodeMode,
+        });
 
         // Delete records before creating the link, so an overlapping sweep can't build it twice.
         for (const run of [...batches, ...expired]) await forget(run);
