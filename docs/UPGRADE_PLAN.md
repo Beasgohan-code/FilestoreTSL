@@ -297,3 +297,13 @@ Bot API research: the Bot API changelog up to 10.5 (Nov–Dec 2026).
   the request that claims it is paid. The other one gets the invalid-token message.
 - **Tests.** `tests/shortener.reward.test.mjs` pays once for a repeated token. A mutation check
   (removing the claim) makes the second-request test fail.
+
+## Round 19: genlink wrong input
+
+- **Before.** Each wrong input in the genlink flow added a new error message, and the chat filled
+  with them.
+- **Now.** The error is shown in the prompt message itself, the user's wrong message is removed,
+  and the wait state is kept. If the prompt is gone, the error is sent as a plain message.
+- **Still open.** After the 2-minute wait ends, the old prompt stays on screen. Nothing edits it,
+  because the platform has no timers.
+- **Tests.** `tests/genlink.input.test.mjs` (3 cases).

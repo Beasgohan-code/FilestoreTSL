@@ -427,7 +427,14 @@ export async function handleLinkInput(message) {
         const source = await getSource();
         const post = source && (await postFromMessage(message, source));
         if (!post) {
-            await send(chatId, errorText(WRONG_POST), cancelRows());
+            // reuse the prompt for the error, so wrong inputs don't pile up in the chat
+            await remove(chatId, message.message_id);
+            await edit(
+                chatId,
+                promptId,
+                `${prompt(mode, posts.length)}\n${errorText(WRONG_POST)}`,
+                cancelRows(),
+            ).catch(() => send(chatId, errorText(WRONG_POST), cancelRows()));
             return true;
         }
 
