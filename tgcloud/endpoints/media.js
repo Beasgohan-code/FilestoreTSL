@@ -1,8 +1,8 @@
 import { kv, EndpointError } from "sdk";
 import { api } from "../lib/helper/styledApi.js";
 import { caller } from "../lib/webAuth.js";
+import { chunkFor } from "../lib/helper/mediaChunks.js";
 
-const CHUNK = 384 * 1024; // divisible by 3, so base64 parts stay clean
 
 function base64(bytes) {
     const chars =
@@ -28,7 +28,7 @@ export default async function (input, ctx) {
         throw new EndpointError("This link expired. Send /stream again.");
 
     const offset = Math.max(Number(input.offset) || 0, 0);
-    const end = Math.min(offset + CHUNK, media.size);
+    const end = Math.min(offset + chunkFor(input.size), media.size);
     const part = new Uint8Array(Math.max(end - offset, 0));
     const { body } = await api.getFileStream(media.fileId);
     let position = 0;

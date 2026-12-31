@@ -1,4 +1,4 @@
-import { kv } from "sdk";
+import { kv, tasks } from "sdk";
 import { api } from "../helper/styledApi.js";
 import { getConfigValue, trSmallCaps } from "../config.js";
 import { button, markup } from "../keyboard.js";
@@ -13,11 +13,11 @@ import {
     routeIndex,
 } from "../helper/dbRouting.js";
 
-const WAIT_SECONDS = 120;
+export const WAIT_SECONDS = 120;
 const MAX_BATCH = 100; // same limit as the file sender
 const MAX_FLINK = 40; // every file needs its own API calls
 
-const stateKey = (userId) => `link:${userId}`;
+export const stateKey = (userId) => `link:${userId}`;
 const fmt = (text) => changeFormat(text);
 
 const btn = (label, icon, style, action) =>
@@ -57,7 +57,7 @@ const remove = (chatId, messageId) =>
         .deleteMessage({ chat_id: chatId, message_id: messageId })
         .catch(() => {});
 
-const errorText = (reason) =>
+export const errorText = (reason) =>
     fmt(
         `<b>{TG:cross|❌} ${trSmallCaps("Error")}</b>\n\n<blockquote>${reason}</blockquote>`,
     );
@@ -253,6 +253,13 @@ ${block.length < 3500 ? `<pre>${block}</pre>` : trSmallCaps("Too long to show. U
 // ------------------------------------------------------------ conversation
 const STEPS = { genlink: 1, batch: 2, flink: 2 };
 
+// The wait ends by itself in kv. This task then updates the prompt, so it doesn't
+// stay on screen saying the bot is still waiting.
+const queueExpiry = (userId, chatId, promptId) =>
+    tasks
+        .enqueue("linkExpire", { userId, chatId, promptId }, { delay: WAIT_SECONDS + 5 })
+        .catch(() => {});
+
 const prompt = (mode, step) => {
     const which =
         STEPS[mode] === 1 ? "the" : step === 0 ? "the FIRST" : "the LAST";
@@ -326,6 +333,7 @@ async function startFlow(message, mode) {
         { mode, posts, chatId, promptId: asked.message_id },
         { ttl: WAIT_SECONDS },
     );
+    await queueExpiry(userId, chatId, asked.message_id);
 }
 
 // ------------------------------------------------------------ direct upload
@@ -453,6 +461,7 @@ export async function handleLinkInput(message) {
                 { mode, posts: collected, chatId, promptId: asked.message_id },
                 { ttl: WAIT_SECONDS },
             );
+            await queueExpiry(message.from.id, chatId, asked.message_id);
         } else {
             await kv.delete(key);
             await finish(chatId, mode, collected);

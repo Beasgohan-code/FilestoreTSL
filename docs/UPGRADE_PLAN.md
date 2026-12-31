@@ -307,3 +307,21 @@ Bot API research: the Bot API changelog up to 10.5 (Nov–Dec 2026).
 - **Still open.** After the 2-minute wait ends, the old prompt stays on screen. Nothing edits it,
   because the platform has no timers.
 - **Tests.** `tests/genlink.input.test.mjs` (3 cases).
+
+## Round 20: faster big files, genlink timeouts, and a silent auto-delete bug
+
+- **Bug: auto-delete never ran.** `/start` enqueued the task `startDeleteMsg`, but the file is
+  `tasks/startdeleteMsg.js`. The SDK matches task names to file names exactly, so the delete
+  never ran. An enqueue failure there also surfaced as a delivery error after the files had
+  already arrived. Fixed the name, and an enqueue failure is now logged, not shown.
+- **Test.** `tests/taskNames.test.mjs` fails if any enqueued name has no task file. It fails on
+  the old misspelling and passes on the fix.
+- **Big files, part 1.** The Mini App asks for 1.5 MB parts (`tgcloud/lib/helper/mediaChunks.js`
+  on the server, `CHUNK_LARGE` in the page). Each call re-reads from the start, so fewer calls
+  cuts the transfer. If the platform refuses a large part, the rest of that file uses 384 KB.
+  The platform's real limit is still untested (no live probe yet).
+- **Tests.** `tests/mediaChunks.test.mjs` (size rules). `tests/media.player.test.mjs` (in jsdom:
+  plays with large parts, and falls back to small ones after a refusal).
+- **Genlink timeout, part 2.** When a prompt starts waiting, a delayed task `linkExpire` is
+  queued for 125 seconds. It edits the prompt to "timed out" unless the user is still on that
+  prompt. Tests: `tests/linkExpire.test.mjs`.

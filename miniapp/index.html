@@ -208,6 +208,9 @@ const MAX_MEDIA_BYTES = 100 * 1024 * 1024; // 100 MB in memory, hard stop
 const MAX_CHUNKS = 2000;
 const MAX_SETTING_CHARS = 4000;
 const CALL_TIMEOUT_MS = 20000;
+// Part sizes, matching tgcloud/lib/helper/mediaChunks.js. Both divide by 3.
+const CHUNK_SMALL = 393216; // 384 KB
+const CHUNK_LARGE = 1572864; // 1.5 MB
 const MEDIA_ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
 const ALLOWED_MIME = new Set([
   "image/jpeg","image/png","image/gif","image/webp",
@@ -738,6 +741,21 @@ function base64ToBytes(b64) {
   return bytes;
 }
 
+// Bigger parts mean fewer calls, and each call re-reads the file from the start, so the
+// large size cuts the transfer. If the platform refuses a large part, the rest of the
+// file uses the small size.
+let partSize = CHUNK_LARGE;
+async function fetchPart(id, offset) {
+  if (partSize === CHUNK_LARGE) {
+    try {
+      return await call("media", { id, offset, size: CHUNK_LARGE });
+    } catch {
+      partSize = CHUNK_SMALL;
+    }
+  }
+  return call("media", { id, offset, size: CHUNK_SMALL });
+}
+
 async function play(id) {
   const seq = nextView();
   showTabs(false);
@@ -754,7 +772,7 @@ async function play(id) {
   let offset = 0, received = 0, file = null;
 
   for (let chunk = 0; chunk < MAX_CHUNKS; chunk++) {
-    file = await call("media", { id, offset });
+    file = await fetchPart(id, offset);
     if (!isCurrent(seq)) return;
 
     const size = Number(file?.size);

@@ -277,16 +277,19 @@ async function sendUserFiles(tempMsg, ids, dbChannel, decoded = null, { refunded
             parse_mode: "HTML",
         });
 
-        await tasks.enqueue(
-            "startDeleteMsg",
-            {
-                chatId: tempMsg.chat.id,
-                messageIds: sent,
-                statusMsg: statusMsg,
-                decoded: decoded,
-            },
-            { delay: Math.min(delay, 86400) },
-        );
+        // auto-delete is optional: if it can't be scheduled, the files still count as delivered
+        await tasks
+            .enqueue(
+                "startdeleteMsg",
+                {
+                    chatId: tempMsg.chat.id,
+                    messageIds: sent,
+                    statusMsg: statusMsg,
+                    decoded: decoded,
+                },
+                { delay: Math.min(delay, 86400) },
+            )
+            .catch((e) => logErrorOnly("startdeleteMsg", e, { chat: tempMsg.chat }));
     }
     await remove(tempMsg);
     return { sent: sent.length, total: ids.length };
