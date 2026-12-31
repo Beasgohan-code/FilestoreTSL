@@ -35,11 +35,11 @@ const wait = (ms = 30) => new Promise((r) => setTimeout(r, ms));
 
 function boot() {
     const dom = new JSDOM(
-        `<!doctype html><html><body><header><h1 id="title"></h1><nav id="nav"></nav></header><main id="main"></main></body></html>`,
+        `<!doctype html><html><body><header><h1 id="title"></h1><button id="refresh" hidden></button><nav id="nav"></nav></header><main id="main"></main></body></html>`,
         { runScripts: "outside-only", url: "https://app.example/" },
     );
     const w = dom.window;
-    const state = { back: 0, backHidden: 0, calls: [], theme: null, opened: [] };
+    const state = { back: 0, backHidden: 0, calls: [], theme: null, opened: [], confirms: [], confirmAnswer: false };
     w.Telegram = {
         WebApp: {
             initDataUnsafe: {},
@@ -49,6 +49,7 @@ function boot() {
             setBackgroundColor() {},
             onEvent(name, cb) { if (name === "themeChanged") state.theme = cb; },
             openTelegramLink(url) { state.opened.push(url); },
+            showConfirm(message, cb) { state.confirms.push(message); setTimeout(() => cb(state.confirmAnswer), 0); },
             BackButton: {
                 onClick() {},
                 show() { state.back++; },
@@ -152,3 +153,70 @@ test("activity with no history shows an empty state", async () => {
     await wait();
     assert.ok(doc.querySelectorAll(".feed li").length > 0);
 });
+
+test("refresh button reloads the current screen", async () => {
+    const { doc, state } = boot();
+    await wait();
+    const before = state.calls.filter((c) => c === "me").length;
+    doc.getElementById("refresh").click();
+    await wait();
+    assert.ok(state.calls.filter((c) => c === "me").length > before);
+});
+
+test("activity filters show only earned or only spent entries", async () => {
+    const { doc } = boot();
+    await wait();
+    doc.querySelector('#nav [data-tab="activity"]').click();
+    await wait();
+    const chip = (label) => [...doc.querySelectorAll(".chip")].find((b) => b.textContent === label);
+    chip("Earned").click();
+    let amounts = [...doc.querySelectorAll(".feed .amount")].map((a) => a.textContent);
+    assert.deepEqual(amounts, ["+5"]);
+    assert.equal(chip("Earned").getAttribute("aria-pressed"), "true");
+    chip("Spent").click();
+    amounts = [...doc.querySelectorAll(".feed .amount")].map((a) => a.textContent);
+    assert.deepEqual(amounts, ["−1"]);
+    chip("All").click();
+    assert.equal(doc.querySelectorAll(".feed li").length, 3);
+});
+
+test("leaving settings with unsaved edits asks first, and stays if declined", async () => {
+    const { doc, state } = boot();
+    await wait();
+    doc.querySelector('#nav [data-tab="settings"]').click();
+    await wait();
+    const field = doc.getElementById("setting-freeCredits");
+    field.value = "9";
+    field.dispatchEvent(new doc.defaultView.Event("input"));
+    assert.ok(field.closest(".card").classList.contains("dirty"));
+    doc.querySelector('#nav [data-tab="home"]').click();
+    await wait();
+    assert.equal(state.confirms.length, 1);
+    assert.ok(doc.querySelector("input[type=search]"), "still on settings");
+});
+
+test("confirming discards unsaved edits and leaves", async () => {
+    const { doc, state } = boot();
+    state.confirmAnswer = true;
+    await wait();
+    doc.querySelector('#nav [data-tab="settings"]').click();
+    await wait();
+    const field = doc.getElementById("setting-freeCredits");
+    field.value = "9";
+    field.dispatchEvent(new doc.defaultView.Event("input"));
+    doc.querySelector('#nav [data-tab="home"]').click();
+    await wait();
+    assert.equal(doc.querySelector("input[type=search]"), null);
+    assert.match(doc.getElementById("title").textContent, /My account/);
+});
+
+test("settings with no edits leave without asking", async () => {
+    const { doc, state } = boot();
+    await wait();
+    doc.querySelector('#nav [data-tab="settings"]').click();
+    await wait();
+    doc.querySelector('#nav [data-tab="home"]').click();
+    await wait();
+    assert.equal(state.confirms.length, 0);
+});
+

@@ -119,7 +119,7 @@ export default async function (input, ctx) {
         user.photoUrl ?? user.photo_url ?? row.photoUrl ?? row.photo_url,
     );
 
-    const history = await Database.getLedger(user.id, 10).catch(() => []);
+    const history = await Database.getLedger(user.id, 30).catch(() => []);
     const botUsername = await getBotUsername();
     const referReward = Number(await getConfigValue("referCredits")) || 0;
 

@@ -128,6 +128,15 @@
   .empty{text-align:center;color:var(--hint);padding:34px 16px}
   .empty .big-ico{font-size:40px;display:block;margin-bottom:8px}
 
+  /* ---- activity filter, unsaved edits, refresh ---- */
+  .chips{display:flex;gap:8px;margin:0 0 12px;flex-wrap:wrap}
+  .chip{min-height:36px;padding:6px 14px;font-size:13px;border-radius:999px}
+  .chip[aria-pressed="true"]{background:var(--btn);color:var(--btn-text)}
+  .card.dirty{box-shadow:inset 3px 0 0 var(--gold-a),var(--shadow)}
+  .card.dirty .status{color:var(--text);font-weight:650}
+  .icon-btn{min-width:44px;width:44px;padding:0;font-size:20px;line-height:1;border-radius:14px}
+  #refresh[hidden]{display:none}
+
   /* ---- toast ---- */
   #toast{
     position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translate(-50%,16px);
@@ -165,8 +174,8 @@
 </style>
 </head>
 <body>
-<header class="top"><h1 id="title"></h1></header>
-<main id="main" aria-live="polite"></main>
+<header class="top"><h1 id="title"></h1><button id="refresh" class="secondary icon-btn" type="button" aria-label="Refresh this screen" hidden>↻</button></header>
+<main id="main"></main>
 <div id="toast" role="status" aria-live="polite"></div>
 <nav id="nav" role="tablist" aria-label="Main" hidden></nav>
 
@@ -197,6 +206,8 @@ const main = document.getElementById("main");
 const nav = document.getElementById("nav");
 const title = document.getElementById("title");
 const toastEl = document.getElementById("toast");
+const refreshBtn = document.getElementById("refresh");
+if (refreshBtn) refreshBtn.onclick = () => navigate(() => (TABS.find((t) => t.id === currentTab) ?? TABS[0]).run());
 const reduceMotion = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 // Some embedded webviews lack rAF; a timer keeps the animation working there.
 const raf = (cb) => (typeof requestAnimationFrame === "function"
@@ -294,6 +305,26 @@ const guard = (task) => Promise.resolve()
   .then(task)
   .catch(() => showError("Something went wrong. Try again.", task));
 
+// Settings edits not yet saved, by setting key. Leaving the screen asks first.
+const dirtyCards = new Set();
+const isDirty = () => dirtyCards.size > 0;
+function setDirty(key, card, status, on) {
+  if (on) dirtyCards.add(key); else dirtyCards.delete(key);
+  card.classList.toggle("dirty", on);
+  if (on) status.textContent = "Unsaved changes";
+}
+// Runs `run` now, or after the user confirms they want to discard unsaved edits.
+function navigate(run) {
+  if (!isDirty()) return guard(run);
+  const question = "You have unsaved changes. Leave without saving?";
+  const discard = () => { dirtyCards.clear(); guard(run); };
+  try {
+    tg.showConfirm(question, (ok) => { if (ok) discard(); });
+  } catch {
+    if (window.confirm(question)) discard();
+  }
+}
+
 // ---- tabs (bottom bar). Hidden on the media player.
 const TABS = [
   { id: "home", label: "Home", icon: "🏠", run: () => account() },
@@ -303,6 +334,8 @@ const TABS = [
 let currentTab = "home";
 function showTabs(on, isStaff = false) {
   nav.hidden = !on;
+  const refreshBtn = document.getElementById("refresh");
+  if (refreshBtn) refreshBtn.hidden = !on;
   if (!on) return;
   nav.textContent = "";
   for (const tab of TABS) {
@@ -313,7 +346,7 @@ function showTabs(on, isStaff = false) {
     b.setAttribute("aria-selected", String(tab.id === currentTab));
     el("span", tab.icon, b).className = "ico";
     el("span", tab.label, b);
-    b.onclick = () => { currentTab = tab.id; guard(tab.run); };
+    b.onclick = () => navigate(() => { currentTab = tab.id; return tab.run(); });
   }
 }
 // Hiding the Settings tab is only UX. The server MUST re-check staff rights
@@ -632,29 +665,69 @@ async function activity() {
     return;
   }
   el("h3", "Recent").className = "section-title";
+  const chips = el("div"); chips.className = "chips";
+  chips.setAttribute("role", "group"); chips.setAttribute("aria-label", "Filter activity");
   const feed = el("ul"); feed.className = "feed";
-  for (const entry of list) {
-    const li = el("li", undefined, feed);
-    el("span", String(entry.icon ?? "•"), li).className = "bubble";
-    const meta = el("div", undefined, li); meta.className = "meta";
-    el("span", String(entry.label ?? "Activity"), meta).className = "value";
-    el("div", entry.at ? formatWhen(Number(entry.at)) : "", meta).className = "when";
-    const n = Number(entry.amount) || 0;
-    const amount = el("span", (n > 0 ? "+" : n < 0 ? "−" : "") + Math.abs(n), li);
-    amount.className = "amount " + (n > 0 ? "pos" : n < 0 ? "neg" : "zero");
+  const noMatch = el("p", "Nothing here for this filter.");
+  noMatch.className = "status"; noMatch.hidden = true;
+  const FILTERS = [
+    ["All", () => true],
+    ["Earned", (n) => n > 0],
+    ["Spent", (n) => n < 0],
+  ];
+  const draw = (keep) => {
+    feed.textContent = "";
+    const rows = list.filter((entry) => keep(Number(entry.amount) || 0));
+    for (const entry of rows) feed.append(activityRow(entry));
+    noMatch.hidden = rows.length > 0;
+  };
+  for (const [label, keep] of FILTERS) {
+    const b = el("button", label, chips);
+    b.className = "secondary chip";
+    b.setAttribute("aria-pressed", String(label === "All"));
+    b.onclick = () => {
+      for (const other of chips.children) other.setAttribute("aria-pressed", String(other === b));
+      draw(keep);
+    };
   }
+  draw(FILTERS[0][1]);
+  main.append(feed, noMatch);
+}
+
+// One activity row, built from text nodes only.
+function activityRow(entry) {
+  const li = document.createElement("li");
+  const bubble = document.createElement("span");
+  bubble.className = "bubble";
+  bubble.textContent = String(entry.icon ?? "•");
+  const meta = document.createElement("div");
+  meta.className = "meta";
+  const label = document.createElement("span");
+  label.className = "value";
+  label.textContent = String(entry.label ?? "Activity");
+  const when = document.createElement("div");
+  when.className = "when";
+  when.textContent = entry.at ? formatWhen(Number(entry.at)) : "";
+  meta.append(label, when);
+  const n = Number(entry.amount) || 0;
+  const amount = document.createElement("span");
+  amount.className = "amount " + (n > 0 ? "pos" : n < 0 ? "neg" : "zero");
+  amount.textContent = (n > 0 ? "+" : n < 0 ? "−" : "") + Math.abs(n);
+  li.append(bubble, meta, amount);
+  return li;
 }
 
 // ---- Settings (staff only; the server re-checks rights on every call) ----
 async function settings() {
   const seq = nextView();
+  dirtyCards.clear();
   title.textContent = "Settings";
   showLoading("Loading settings…");
   const { items } = await call("settings");
   if (!isCurrent(seq)) return;
 
   selectTab("settings", true);
-  setBack(() => guard(account));
+  setBack(() => navigate(account));
   main.textContent = "";
   main.className = "fade-in";
   const search = el("input"); search.type = "search"; search.className = "search";
@@ -695,6 +768,8 @@ async function settings() {
 
     const foot = el("div", undefined, card); foot.className = "foot";
     const status = el("p", "", foot); status.className = "status";
+    field.addEventListener(item.type === "bool" ? "change" : "input", () =>
+      setDirty(item.key, card, status, true));
     const save = el("button", "Save", foot);
     save.onclick = async () => {
       const value = item.type === "bool" ? field.checked : field.value;
@@ -708,6 +783,7 @@ async function settings() {
       try {
         await call("settings", { key: item.key, value });
         if (isSecret) field.value = ""; // don't keep secrets sitting in the DOM
+        setDirty(item.key, card, status, false);
         status.textContent = "Saved ✓";
         haptic("success");
         toast(item.label + " saved");

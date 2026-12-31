@@ -348,3 +348,18 @@ Checked every Awakener command, callback and payment path against this bot. Resu
   giving credits. Left out until the platform's support is confirmed.
 - **Callback fix.** `handlePremiumCallback`'s guard was always true. It now accepts exactly the
   routed prefixes (`buy_premuim`, `refer_users`, `prm_`, `crd_`) and rejects everything else.
+
+## Round 22: Mini App polish and safer settings
+
+Mini App:
+- **Unsaved settings are protected.** Edited settings cards get a gold edge and "Unsaved changes".
+  Leaving Settings (tab, Back, or Refresh) asks first with the native confirm. Declining keeps the
+  edits. Saving clears the mark.
+- **Activity filters.** All / Earned / Spent. The list shows up to 30 entries (was 10, see `me.js`).
+  Rows are built from text nodes only.
+- **Refresh button** in the header reloads the current screen. Hidden on the media player.
+- **Screen readers.** `aria-live` moved off the whole main area. Every screen change re-rendered the
+  full page and was announced again. Toasts keep their own live region.
+
+Tests: `tests/miniapp.flow.test.mjs` (5 new: refresh, filters, unsaved-edit confirm both ways, no
+prompt when clean). Visual check not run this round (no headless browser in the sandbox).
