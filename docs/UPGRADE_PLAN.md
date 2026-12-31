@@ -235,3 +235,17 @@ Bot API research: the Bot API changelog up to 10.5 (Nov–Dec 2026).
 - **Known limit.** The media endpoint re-streams from the start of the file for every 384 KB chunk,
   so a 20 MB file costs about 500 MB of Bot API traffic. A cache or a larger chunk needs a check of
   the Serverless response size first. Not changed.
+
+## Round 13: shortener and bypass stats, Not Admin Text
+
+- **Stats.** `lib/helper/stats.js` keeps permanent `kv` counters: shortener completions, bypass
+  attempts (total, blocked, and by reason: invalid, foreign, fast, other). Counts are bumped where
+  the events happen, and a failing counter never blocks verification.
+- **`/shortstats`** (staff) shows the totals. `/shortstats clear` resets the bypass counters only,
+  like Awakener's `clear_bypass_logs`. Shortener totals are kept.
+- **Not Admin Text.** A regular user who sends a staff command gets the `notAdminTxt` setting, as
+  Awakener's reply text does. Before, nothing was sent, and the setting was never read. The default
+  text is now neutral, "This command is for admins only" (it was a rude line).
+- Tests: `tests/stats.test.mjs`, `tests/notadmin.flow.test.mjs`.
+- **Not done.** Awakener's `reply_txt` is a generic reply, which is covered by the Not Admin Text.
+  The media chunk cost (Round 12) is still open.

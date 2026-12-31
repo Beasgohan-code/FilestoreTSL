@@ -22,7 +22,7 @@ import {
 import { errorCommands } from "../lib/plugins/errors.js";
 import { commandSetup } from "../lib/plugins/commands.js";
 import { broadcastCommands, rememberAlbum } from "../lib/plugins/broadcast.js";
-import { CLOSE_BTN, getConfigValue, trSmallCaps } from "../lib/config.js";
+import { CLOSE_BTN, getConfigValue, getTxt, trSmallCaps } from "../lib/config.js";
 import { OWNER_ID } from "../lib/env.js";
 import { markup } from "../lib/keyboard.js";
 import { appCommands, appStaffCommands } from "../lib/plugins/miniapp.js";
@@ -217,6 +217,13 @@ export default async function (message, ctx) {
             await staffCommands[name](message, ctx);
         } else if (isUploader && Object.hasOwn(uploadCommands, name)) {
             await uploadCommands[name](message, ctx);
+        } else if (Object.hasOwn(staffCommands, name)) {
+            // Awakener answers non-staff with its reply text; here it's the Not Admin Text setting
+            await api.sendMessage({
+                chat_id: message.chat.id,
+                parse_mode: "HTML",
+                text: await getTxt("notAdminTxt"),
+            });
         }
     } catch (e) {
         await logErrorOnly("message", e, {

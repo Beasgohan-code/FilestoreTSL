@@ -1,5 +1,6 @@
 import { fetch, kv } from "sdk";
 import { api } from "./styledApi.js";
+import { STAT, bump, reasonKey } from "./stats.js";
 import { button, markup } from "../keyboard.js";
 import { getEmojiId, changeFormat } from "./emoji.js";
 import { getConfigValue, trSmallCaps } from "../config.js";
@@ -189,10 +190,14 @@ async function tokenPolicy() {
 
 // Counts an invalid or too-fast token attempt. Returns the new count.
 async function recordBypassAttempt(message, reason, policy) {
+    await bump(STAT.bypassTotal);
+    await bump(reasonKey(reason));
     if (!policy.maxInvalid) return 0;
     const count = await kv.incr(failureKey(message.from.id), 1, {
         ttl: policy.blockHours * 3600,
     });
+    // counts each block once: the attempt that reaches the limit
+    if (count === policy.maxInvalid) await bump(STAT.bypassBlocked);
 
     const logChannel = await getConfigValue("logChannel");
     if (logChannel) {
@@ -300,6 +305,7 @@ export async function tokenSystem(message, decoded, tempMsg) {
 
     // one reward per token
     await Database.deleteToken(tokenData.tokenId);
+    await bump(STAT.shortDone);
 
     const mode = await getConfigValue("shortenerMode");
     let reward = null;

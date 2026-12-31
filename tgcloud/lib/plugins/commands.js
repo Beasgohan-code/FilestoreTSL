@@ -32,6 +32,7 @@ export const UPLOADER = list([
 export const STAFF = list([
     ["settings", "⚙️ Bot settings"],
     ["security", "🔒 Security and token panel"],
+    ["shortstats", "🛡 Shortener and bypass stats"],
     ["errors", "🚨 Error logs"],
     ["admins", "👑 Manage admins"],
     ["uploaders", "📤 Manage uploaders"],

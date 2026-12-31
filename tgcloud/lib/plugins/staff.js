@@ -15,6 +15,7 @@ import {
 } from "../helper/commandArgs.js";
 import { topHolders, creditTotals } from "../helper/credits.js";
 import { createDoc } from "../helper/richDoc.js";
+import { readStats, clearBypassStats } from "../helper/stats.js";
 import { sendRich } from "../helper/richSend.js";
 
 const MAX_FORWARD = 50; // every copy is one API call, so keep a run short
@@ -288,6 +289,40 @@ const ownerOnly = (fn) => (message) =>
         ? fn(message)
         : reply(message, "{TG:lock|🔒} Only the owner can use this.");
 
+// ------------------------------------------------------------ shortener / bypass
+async function shortStats(message) {
+    const arg = rest(message).trim().toLowerCase();
+    if (arg === "clear") {
+        await clearBypassStats();
+        return sendRich(
+            message.chat.id,
+            createDoc().heading("🧹 Bypass stats cleared", 2).para("Shortener totals were kept."),
+        );
+    }
+    if (arg) return usage(message, "/shortstats [clear]");
+
+    const s = await readStats();
+    const doc = createDoc()
+        .heading("🛡 Shortener & bypass", 2)
+        .pairs(
+            [
+                ["Shortener completed", String(s.shortDone)],
+                ["Bypass attempts", String(s.bypassTotal)],
+                ["Users blocked", String(s.bypassBlocked)],
+            ],
+        )
+        .heading("Attempts by reason", 3)
+        .pairs(
+            [
+                ["Invalid or reused token", String(s.reasons.invalid)],
+                ["Token of another user", String(s.reasons.foreign)],
+                ["Used too fast", String(s.reasons.fast)],
+                ["Other", String(s.reasons.other)],
+            ],
+        );
+    await sendRich(message.chat.id, doc);
+}
+
 export const staffToolCommands = {
     ban: wrap(ban),
     unban: wrap(unban),
@@ -297,6 +332,7 @@ export const staffToolCommands = {
     removecredit: wrap((m) => adjustCredits(m, "removecredit")),
     setcredit: wrap((m) => adjustCredits(m, "setcredit")),
     creditstats: wrap(creditStats),
+    shortstats: wrap(shortStats),
     listcredits: wrap(listCredits),
     set_forward_config: ownerOnly(wrap(setForward)),
     forward_old: ownerOnly(wrap(forwardOld)),

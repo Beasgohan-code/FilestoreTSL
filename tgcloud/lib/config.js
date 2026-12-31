@@ -118,7 +118,7 @@ export const DEFAULTS = {
     ),
     notAdminTxt: item(
         "Not Admin Text",
-        "<b><blockquote>Yᴏᴜʀ ɴᴏᴛ ᴍʏ Sᴇɴᴘᴀɪ, sᴏ ғᴜᴄᴋ ᴏғғ !</blockquote></b>",
+        "<b><blockquote>{TG:cross|🚫} This command is for admins only.</blockquote></b>",
     ),
 
     startPics: item("Start Pics", []),

@@ -246,6 +246,7 @@ All values live in `tgcloud/lib/env.js`.
 | `/removecredit <id> <n>`   | Remove credits (never below zero)     |
 | `/setcredit <id> <n>`      | Set the balance                       |
 | `/creditstats`             | Credit totals                         |
+| `/shortstats`              | Shortener completions and bypass stats (`clear` resets bypass) |
 | `/listcredits`             | Top credit holders                    |
 | `/ban <id> …`              | Ban users                             |
 | `/unban <id> …`            | Unban users                           |
