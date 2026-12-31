@@ -62,6 +62,9 @@ const staffCommands = {
 // owner, admins and uploaders
 const uploadCommands = { ...linkCommands };
 
+// exported so tests can check that every listed command has a handler
+export const COMMAND_ROUTES = { privateCommands, staffCommands, uploadCommands };
+
 const TXT_FETCH_FAIL = changeFormat(
     "<b><i>{TG:cross|❌} Something went wrong. Please try again.</i></b>",
 );

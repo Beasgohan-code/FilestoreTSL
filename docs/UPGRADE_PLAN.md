@@ -269,3 +269,10 @@ Bot API research: the Bot API changelog up to 10.5 (Nov–Dec 2026).
 - **Fix.** `/help` now sends the admin's Help Text after the command list, when it is set. A blank
   value counts as unset. The text uses the same HTML and placeholders as the other text settings.
 - **Test.** `tests/help.flow.test.mjs` covers unset, set, and blank.
+
+## Round 16: command routing check
+
+- **Test.** `tests/commandRoutes.test.mjs` fails if a command shown in `/help` or the command menu
+  has no handler, and if a staff-only name is routed in the public map. `message.js` exports
+  `COMMAND_ROUTES` for it.
+- **Result.** Every listed command has a handler. No change was needed in routing.
