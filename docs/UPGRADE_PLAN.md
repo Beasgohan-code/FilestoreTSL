@@ -249,3 +249,15 @@ Bot API research: the Bot API changelog up to 10.5 (Nov–Dec 2026).
 - Tests: `tests/stats.test.mjs`, `tests/notadmin.flow.test.mjs`.
 - **Not done.** Awakener's `reply_txt` is a generic reply, which is covered by the Not Admin Text.
   The media chunk cost (Round 12) is still open.
+
+## Round 14: Mini App visual check
+
+- **Rendered and checked.** A headless Chromium now renders `miniapp/index.html` with a fake
+  Telegram WebApp (390 px wide, 2x). Home, Activity and Settings were captured and reviewed. The
+  check runs outside the repo, in a scratch directory.
+- **Settings.** Save and its status now share one row under each field. Before, the button sat
+  about 40 px lower, with a gap under the field.
+- **Known in the sandbox only.** Emoji show as empty boxes because the sandbox has no emoji font.
+  Real phones render them. Small caps fall back to synthesized caps in the sandbox's font.
+- **Still open.** Bot-wide polish is not complete. The Round 12 media chunk cost is still open.
+  Real-device checks (Telegram iOS and Android, light and dark themes) have not been done.

@@ -42,6 +42,8 @@
   .value{font-weight:650}
   .row{display:flex;align-items:center;justify-content:space-between;gap:12px}
   .status{color:var(--hint);margin-top:8px;min-height:1.4em}
+  .foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}
+  .foot .status{margin:0;flex:1;min-width:0}
   .section-title{font-size:14px;letter-spacing:.02em;margin:22px 4px 10px;color:var(--hint);font-weight:700}
   button{
     background:var(--btn);color:var(--btn-text);border:0;border-radius:12px;
@@ -688,8 +690,9 @@ async function settings() {
       }
     }
 
-    const status = el("p", "", card); status.className = "status";
-    const save = el("button", "Save", card);
+    const foot = el("div", undefined, card); foot.className = "foot";
+    const status = el("p", "", foot); status.className = "status";
+    const save = el("button", "Save", foot);
     save.onclick = async () => {
       const value = item.type === "bool" ? field.checked : field.value;
       if (isSecret && !value) { status.textContent = "Type a new value to replace it."; return; }
