@@ -363,3 +363,16 @@ Mini App:
 
 Tests: `tests/miniapp.flow.test.mjs` (5 new: refresh, filters, unsaved-edit confirm both ways, no
 prompt when clean). Visual check not run this round (no headless browser in the sandbox).
+
+## Round 23: no upstream identity in the shipped config
+
+- **Owner.** `OWNER_ID` was the upstream author's Telegram ID. A deployer who didn't change it
+  would have given that person owner rights over their bot. It is now `0` (not set). `0` matches
+  no real user, so nobody has owner rights until the deployer sets it. The admin list shows
+  "Not set in env.js" in that case, and the command menu skips chat `0`.
+- **Tutorial link.** The upstream group invite is removed. `Tutorial` is empty by default, and the
+  shortener page only adds the Tutorial button when a valid https URL is set. Before, an empty URL
+  made Telegram reject the whole message.
+- **Left as placeholders (set them before you deploy):** `SECRET_KEY` (`change-me`), the channel
+  IDs (`-100`), and `MINIAPP_URL`. These are already documented in the README.
+- **Tests.** `tests/config.defaults.test.mjs`.

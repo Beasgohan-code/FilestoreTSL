@@ -92,7 +92,9 @@ async function listView(kind, userId, page = 0, note = "") {
     });
     if (kind === "admins") {
         lines.unshift(
-            `${tgEmoji("crown", "👑")} <b>Owner:</b> ${person(OWNER_ID, await lookup(OWNER_ID))}`,
+            `${tgEmoji("crown", "👑")} <b>Owner:</b> ${
+                OWNER_ID ? person(OWNER_ID, await lookup(OWNER_ID)) : "Not set in env.js"
+            }`,
         );
     }
 

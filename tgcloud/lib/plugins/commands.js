@@ -73,7 +73,7 @@ export async function setBotCommands() {
     for (const u of await Database.allUploaders())
         roles.set(u.id, styled([...PUBLIC, ...UPLOADER]));
     const admins = (await Database.allAdmins()).map((u) => u.id);
-    for (const id of [OWNER_ID, ...admins])
+    for (const id of [OWNER_ID, ...admins].filter(Boolean))
         roles.set(id, styled([...PUBLIC, ...UPLOADER, ...STAFF]));
 
     let done = 0;

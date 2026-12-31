@@ -163,7 +163,7 @@ async function sendShortenerMsg(message, shortLink, didBypass = false) {
                 btn("• Membership •", "vip", "success", {
                     callback_data: "buy_premuim",
                 }),
-                btn("• Tutorial •", "gift", "primary", { url: tutorial }),
+                ...tutorialButton(tutorial),
             ],
             [closeBtn()],
         ]),
@@ -244,6 +244,13 @@ async function refreshToken(message, tokenData, didBypass = false) {
     );
     await sendShortenerMsg(message, shortLink, didBypass);
     await Database.deleteToken(tokenData.tokenId);
+}
+
+// The Tutorial button, or nothing. An empty URL would make Telegram reject the whole message.
+export function tutorialButton(url) {
+    const link = String(url ?? "").trim();
+    if (!/^https:\/\//.test(link)) return [];
+    return [btn("• Tutorial •", "gift", "primary", { url: link })];
 }
 
 export async function createToken(message, decoded) {
